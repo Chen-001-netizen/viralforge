@@ -5,6 +5,7 @@ import { computeBeatEnergy, detectSceneCuts, extractAudioWav, extractKeyframe, r
 import { analyzeImageStats, resizeForLLM } from "./media.ts";
 import { chatJSON, transcribeAudio, type AsrSegment } from "./providers.ts";
 import { ROLE_META, ROLE_ORDER, aspectLabel, pacingLabel, pad2 } from "../shared/meta.ts";
+import { MODEL_PROVIDERS, inferProviderId, providerSupportsVision } from "../shared/models.ts";
 import type { AnalysisState, BeatRole, Project, ReferenceBeat, TranscriptSource } from "../shared/types.ts";
 import { cutChars, errorMessage, mapLimit, shortError, stripToSentences, uniq } from "./utils.ts";
 
@@ -398,32 +399,53 @@ export async function runAnalysis(project: Project, onProgress?: ProgressFn): Pr
     let hookAnalysis =
       "以上为本地结构拆解：基于镜头切换、时长、主色与音频能量计算，不代表对画面语义的完整理解。配置视觉模型后可获得逐镜画面解读。";
     let styleTags = tags;
-    if (config.providers.llm.enabled) {
-      try {
-        await setProgress("理解画面与结构", 83);
-        const images = await mapLimit(beats, 2, async (b) => {
-          try {
-            return await resizeForLLM(path.join(dir, b.keyframe));
-          } catch {
-            return "";
-          }
-        });
-        const usableImages = images.filter(Boolean);
-        const data = await chatJSON<any>({
-          system:
-            "你是严谨的短视频结构分析师。只根据提供的镜头元数据和关键帧中可观察到的信息作答，不猜测人物身份或隐私，不编造不可见文字与数据。只输出 JSON。",
-          user: buildVisionPrompt(beats, project),
-          images: usableImages.length ? usableImages : undefined,
-          temperature: 0.25,
-        });
-        const merged = mergeVisionResult(data, beats);
-        if (merged.summary) summary = merged.summary;
-        if (merged.hookAnalysis) hookAnalysis = merged.hookAnalysis;
-        if (merged.styleTags.length) styleTags = uniq([...merged.styleTags, ...tags]);
-        a.usedLLM = true;
-        a.usedVision = usableImages.length > 0;
-      } catch (err) {
-        a.warnings.push(`AI 画面解析失败，已回退本地拆解：${shortError(err)}`);
+    const llmRuntime = config.providers.llm as unknown as {
+      enabled: boolean;
+      baseUrl: string;
+      model: string;
+      providerId?: string;
+      vision?: boolean;
+    };
+    const llmProviderId =
+      llmRuntime.providerId && llmRuntime.providerId in MODEL_PROVIDERS
+        ? (llmRuntime.providerId as keyof typeof MODEL_PROVIDERS)
+        : inferProviderId(llmRuntime.baseUrl, llmRuntime.model);
+    const visionCapable =
+      typeof llmRuntime.vision === "boolean"
+        ? llmRuntime.vision
+        : providerSupportsVision(llmProviderId, llmRuntime.model);
+    if (llmRuntime.enabled) {
+      if (!visionCapable) {
+        a.warnings.push(
+          `当前文本模型（${MODEL_PROVIDERS[llmProviderId]?.label ?? llmRuntime.model}）不进行图片理解，已跳过画面语义解析；不影响用 AI 改写文案与生成提示词。`,
+        );
+      } else {
+        try {
+          await setProgress("理解画面与结构", 83);
+          const images = await mapLimit(beats, 2, async (b) => {
+            try {
+              return await resizeForLLM(path.join(dir, b.keyframe));
+            } catch {
+              return "";
+            }
+          });
+          const usableImages = images.filter(Boolean);
+          const data = await chatJSON<any>({
+            system:
+              "你是严谨的短视频结构分析师。只根据提供的镜头元数据和关键帧中可观察到的信息作答，不猜测人物身份或隐私，不编造不可见文字与数据。只输出 JSON。",
+            user: buildVisionPrompt(beats, project),
+            images: usableImages.length ? usableImages : undefined,
+            temperature: 0.25,
+          });
+          const merged = mergeVisionResult(data, beats);
+          if (merged.summary) summary = merged.summary;
+          if (merged.hookAnalysis) hookAnalysis = merged.hookAnalysis;
+          if (merged.styleTags.length) styleTags = uniq([...merged.styleTags, ...tags]);
+          a.usedLLM = true;
+          a.usedVision = usableImages.length > 0;
+        } catch (err) {
+          a.warnings.push(`AI 画面解析失败，已回退本地拆解：${shortError(err)}`);
+        }
       }
     }
 

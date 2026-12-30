@@ -20,6 +20,7 @@ import {
   timelineEnd,
 } from "../../../shared/meta.ts";
 import { Modal, ModalClose, ProgressBar, StepList, cx } from "./ui";
+import { ProviderIcon } from "./ProviderIcon";
 
 export interface RemixModalProps {
   open: boolean;
@@ -249,10 +250,10 @@ export function RemixModal({ open, onClose, project, health, onGenerate, onShowP
                 >
                   <span className="mode-card-top">
                     <span className="mode-icon ai">
-                      <Sparkles size={17} />
+                      {llmReady ? <ProviderIcon providerId={health?.providers.llm.providerId} size={20} /> : <Sparkles size={17} />}
                     </span>
                     <span className="mode-name">AI 生成</span>
-                    <span className={cx("mode-tag", llmReady && "on")}>{llmReady ? health?.providers.llm.model : "未配置"}</span>
+                    <span className={cx("mode-tag", llmReady && "on")}>{llmReady ? health?.providers.llm.model : "未连接"}</span>
                     {mode === "ai" && <Check size={16} className="mode-check" />}
                   </span>
                   <span className="mode-desc">

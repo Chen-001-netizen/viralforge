@@ -10,6 +10,7 @@ import type {
   RemixBrief,
   RemixRequestMode,
 } from "../../shared/types.ts";
+import type { ModelConnectInput, ModelSettingsPublic } from "../../shared/models.ts";
 
 async function request<T>(url: string, init?: RequestInit): Promise<T> {
   let res: Response;
@@ -41,6 +42,9 @@ function jsonInit(method: string, body?: unknown): RequestInit {
 
 export const api = {
   health: () => request<HealthInfo>("/api/health"),
+  getModelSettings: () => request<ModelSettingsPublic>("/api/settings/models"),
+  connectModel: (input: ModelConnectInput) => request<ModelSettingsPublic>("/api/settings/models", jsonInit("PUT", input)),
+  disconnectModel: () => request<ModelSettingsPublic>("/api/settings/models", { method: "DELETE" }),
   listProjects: () => request<{ projects: ProjectSummary[] }>("/api/projects").then((r) => r.projects),
   getProject: (id: string) => request<Project>(`/api/projects/${encodeURIComponent(id)}`),
   createFromFile: (file: File, opts: { title?: string; referenceText?: string; rights: boolean }) => {

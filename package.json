@@ -1,6 +1,6 @@
 {
   "name": "viralforge",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "private": true,
   "description": "ViralForge — open-source AI viral video remix studio. Turn a reference video into an editable project.",
   "license": "MIT",
@@ -24,7 +24,7 @@
     "build": "vite build --config app/vite.config.ts",
     "start": "tsx server/index.ts",
     "typecheck": "tsc -p tsconfig.server.json --noEmit && tsc -p app/tsconfig.json --noEmit",
-    "test": "node --import tsx --test tests/units.test.ts tests/share.test.ts tests/pipeline.test.ts",
+    "test": "node --import tsx --test tests/units.test.ts tests/share.test.ts tests/models.test.ts tests/pipeline.test.ts",
     "demo": "tsx scripts/demo.ts",
     "sample": "tsx scripts/make-sample.ts",
     "ui:shots": "tsx scripts/ui-shot.ts",

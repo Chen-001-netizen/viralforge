@@ -1,6 +1,7 @@
 import fs from "node:fs/promises";
 import path from "node:path";
 import { config } from "./config.ts";
+import { MODEL_PROVIDERS, inferProviderId, providerSupportsVision, type ModelProviderId } from "../shared/models.ts";
 
 /* ------------------------------------------------------------------ */
 /* JSON helpers                                                        */
@@ -221,8 +222,25 @@ export function providersPublic() {
     model: p.model,
     baseUrl: p.baseUrl,
   });
+  const llmRaw = config.providers.llm as unknown as {
+    enabled: boolean;
+    model: string;
+    baseUrl: string;
+    providerId?: string;
+    label?: string;
+    vision?: boolean;
+  };
+  const llmProviderId =
+    llmRaw.providerId && llmRaw.providerId in MODEL_PROVIDERS
+      ? (llmRaw.providerId as ModelProviderId)
+      : inferProviderId(llmRaw.baseUrl, llmRaw.model);
   return {
-    llm: pub(config.providers.llm),
+    llm: {
+      ...pub(config.providers.llm),
+      providerId: llmProviderId,
+      label: llmRaw.label || MODEL_PROVIDERS[llmProviderId].label,
+      vision: typeof llmRaw.vision === "boolean" ? llmRaw.vision : providerSupportsVision(llmProviderId, llmRaw.model),
+    },
     image: { ...pub(config.providers.image), size: config.providers.image.size },
     tts: { ...pub(config.providers.tts), voice: config.providers.tts.voice },
     asr: pub(config.providers.asr),

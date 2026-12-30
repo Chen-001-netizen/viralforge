@@ -7,7 +7,7 @@
  */
 
 export const PROJECT_SCHEMA = "viralforge.project/0.1" as const;
-export const APP_VERSION = "0.2.0";
+export const APP_VERSION = "0.3.0";
 
 export type BeatRole = "hook" | "context" | "problem" | "point" | "proof" | "twist" | "cta";
 export type Motion = "zoom-in" | "zoom-out" | "pan-left" | "pan-right" | "static";
@@ -213,6 +213,10 @@ export interface ProviderInfo {
   enabled: boolean;
   model: string;
   baseUrl: string;
+  /** Present for the text/vision provider (inferred or saved via the model settings UI). */
+  providerId?: string;
+  label?: string;
+  vision?: boolean;
 }
 
 export interface HealthInfo {

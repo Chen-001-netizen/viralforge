@@ -5,6 +5,7 @@ import "./styles.css";
 import "./styles-home.css";
 import "./styles-studio.css";
 import "./styles-modals.css";
+import "./styles-models.css";
 import "./styles-responsive.css";
 
 createRoot(document.getElementById("root")!).render(

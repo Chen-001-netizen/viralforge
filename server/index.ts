@@ -23,6 +23,7 @@ import { createProjectFromFile, createSampleProject } from "./ingest.ts";
 import { importSharedLink } from "./share.ts";
 import { createJob, getJob, hasRunningJob, runJob } from "./jobs.ts";
 import { validateImageBuffer } from "./media.ts";
+import { initModelSettings, connectModel, disconnectModel, getModelSettingsPublic } from "./settings.ts";
 import type { BeatPatch, HealthInfo, ProjectPatch, RemixRequestMode } from "../shared/types.ts";
 import { APP_VERSION } from "../shared/types.ts";
 import { MOTION_LABELS, ROLE_ORDER, pad2 } from "../shared/meta.ts";
@@ -32,6 +33,7 @@ import { errorMessage } from "./utils.ts";
 
 await ensureDataDirs();
 await detectLocalTts();
+initModelSettings();
 
 const tmpDir = path.join(config.dataDir, "tmp");
 await fs.mkdir(tmpDir, { recursive: true });
@@ -112,6 +114,23 @@ app.get("/api/health", (_req, res) => {
     repoUrl: config.repoUrl || null,
   };
   res.json(health);
+});
+
+/* ------------------------------------------------------------------ */
+/* Model connection settings (in-app, no .env editing needed)          */
+/* ------------------------------------------------------------------ */
+
+app.get("/api/settings/models", (_req, res) => {
+  res.json(getModelSettingsPublic());
+});
+
+app.put("/api/settings/models", async (req, res) => {
+  const state = await connectModel((req.body ?? {}) as Record<string, unknown>);
+  res.json(state);
+});
+
+app.delete("/api/settings/models", async (_req, res) => {
+  res.json(await disconnectModel());
 });
 
 /* ------------------------------------------------------------------ */
@@ -390,15 +409,23 @@ app.get("/api/projects/:id/export/download", async (req, res) => {
 /* ------------------------------------------------------------------ */
 
 app.use(
-  "/media",
+  "/media/projects",
   (req, res, next) => {
-    if (/project\.json|\.tmp$|\.ps1$|\.ts$/i.test(req.path)) {
+    let decoded = req.path;
+    try {
+      decoded = decodeURIComponent(req.path);
+    } catch {
+      // Malformed escapes: let the deny check below reject on the raw path.
+    }
+    if (/project\.json|settings\.json|\.tmp$|\.ps1$|\.ts$/i.test(decoded)) {
       res.status(404).end();
       return;
     }
     next();
   },
-  express.static(config.dataDir, { index: false, fallthrough: false, etag: true, maxAge: 0 }),
+  // Only project media is public. Model keys (data/settings.json), exports,
+  // temporary downloads and the yt-dlp binary live outside this mount.
+  express.static(path.join(config.dataDir, "projects"), { index: false, fallthrough: false, etag: true, maxAge: 0 }),
 );
 
 const webIndex = path.join(config.webDist, "index.html");

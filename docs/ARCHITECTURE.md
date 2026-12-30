@@ -10,10 +10,11 @@
 ## 目录结构
 
 ```text
-shared/               前后端共享类型、常量与链接识别（项目 schema、角色、步骤、links.ts）
+shared/               前后端共享类型、常量与目录（项目 schema、角色、步骤、links.ts、models.ts）
 server/
   index.ts            Express 路由与静态资源
   config.ts           环境变量与能力开关
+  settings.ts         应用内模型连接：验证、保存到 data/settings.json、运行时覆盖 LLM、断开恢复基线
   store.ts            工程 JSON 持久化（原子写入）、ID 校验
   ingest.ts           上传 / 示例 / 直链下载 → 创建工程（含 SSRF 防护）
   share.ts            分享文案 → 提取链接 → 直链 / 抖音 / 通用平台解析
@@ -32,15 +33,15 @@ server/
   providers.ts        OpenAI 兼容的 chat / images / audio.speech / transcriptions
   jobs.ts             内存任务表（单镜重生成进度）
 app/                  React 19 + Vite 前端（首页、蓝图、编辑器、弹窗）
-scripts/              make-sample.ts · demo.ts · ui-shot.ts · ui-flow.ts
-tests/                units.test.ts · pipeline.test.ts
+scripts/              make-sample.ts · demo.ts · ui-shot.ts · ui-share-shot.ts · ui-flow.ts
+tests/                units.test.ts · share.test.ts · models.test.ts · pipeline.test.ts
 samples/              原创合成示例视频、口播文本、时间元数据
 ```
 
 ## 数据流
 
 ```text
-上传 / 直链 / 示例
+上传 / 分享链接 / 直链 / 示例
       │  ffprobe 元数据、授权确认
       ▼
 Project(analysis=pending) ──► runAnalysis()
@@ -52,6 +53,7 @@ Project(analysis=pending) ──► runAnalysis()
       ▼
 reference.beats（复刻蓝图）
       │  选择本地 / AI 模式 + Brief
+      │  LLM 来源：data/settings.json（应用内连接，优先）→ .env 基线 → 本地模板
       ▼
 runRemix()
       │  script：localScript 或 aiScript（AI 失败回退本地）
@@ -88,6 +90,9 @@ remix.beats（可编辑工程） ──► PATCH（标题、顺序、文案、�
 | 方法 | 路径 | 说明 |
 | --- | --- | --- |
 | GET | `/api/health` | 版本、各模型能力状态、限额、示例是否可用、可选仓库链接 |
+| GET | `/api/settings/models` | 当前文本模型连接状态；密钥只返回掩码，不返回完整值 |
+| PUT | `/api/settings/models` | 接收 `providerId`、`apiKey`（一行）、可选 `baseUrl` / `model`；先验证再保存到 `data/settings.json`，立即应用到运行时 LLM |
+| DELETE | `/api/settings/models` | 删除本机保存的连接，恢复 `.env` 的 LLM 基线；不影响生图 / TTS / ASR |
 | GET | `/api/projects` | 工程摘要列表 |
 | POST | `/api/projects` | `multipart/form-data`：`video`、`title`、`referenceText`、`rights` |
 | POST | `/api/projects/sample` | 使用内置示例创建工程并开始拆解 |
@@ -102,7 +107,7 @@ remix.beats（可编辑工程） ──► PATCH（标题、顺序、文案、�
 | POST | `/api/projects/:id/render` | 异步渲染预览；进度写入 `project.render` |
 | POST | `/api/projects/:id/export` | 异步打包；进度写入 `project.exportState` |
 | GET | `/api/projects/:id/export/download` | 下载最新 `.zip` |
-| GET | `/media/...` | 读取 `data/` 下的素材（屏蔽 `project.json`、临时文件与脚本） |
+| GET | `/media/projects/...` | 只读取 `data/projects/` 下的工程素材（屏蔽 `project.json`、临时文件与脚本；模型密钥、导出包、临时下载等不在挂载范围内） |
 
 长时间任务（拆解、焕新、渲染、导出）为**后台异步执行**，状态落在工程文件里，前端以约 750ms 轮询；单镜重生成使用内存任务表 `jobs`。关闭页面不会中断后台任务。
 
@@ -113,13 +118,16 @@ remix.beats（可编辑工程） ──► PATCH（标题、顺序、文案、�
 - 分享链接解析同样先做私网地址拦截。抖音解析只访问公开分享页并下载页面中提供的视频地址（保留水印）；页面与接口 URL 仅来自用户粘贴的链接和分享页自身数据。通用平台交由 yt-dlp 处理，其行为与站点覆盖范围随 yt-dlp 版本变化。
 - 通用平台首次使用会把 yt-dlp 官方 Release 的可执行文件下载到 `data/bin/` 并执行；可用 `REPLICA_YTDLP_PATH` 指定本地文件、`REPLICA_YTDLP_AUTO_DOWNLOAD=off` 禁止自动下载。
 - `PATCH` 与上传均校验字段白名单与长度；文件路径解析限制在工程目录内；不会在 `media` 下暴露工程 JSON 与临时文件。
+- `/media` 只挂载 `data/projects/`；`data/settings.json`、导出包、临时下载与 yt-dlp 二进制位于挂载目录之外，不能通过静态路由读取。工程 JSON、临时文件与脚本会被拒绝（404）。
 - 项目只有单机单人模型，**没有登录鉴权**；不要把 `HOST` 改为公网地址直接暴露。
+- 应用内模型连接存于 `data/settings.json`（本地明文，POSIX 写入权限 `0600`，位于已忽略的 `data/` 下）；API 只返回密钥掩码，密钥不进入导出包。`PUT /api/settings/models` 会校验提供商与 Base URL 协议，并在保存前请求该 API 做连接测试；Base URL 由本机用户填写，因此该接口不应暴露到公网。
+- 启动时先读取 `.env` 得到基线配置，再用 `data/settings.json` 覆盖 LLM（若文件无效则忽略并告警）。断开连接删除该文件并恢复基线；生图 / TTS / ASR 不随之变化。
 - 只有配置了模型并选择 AI 模式 / 视觉拆解 / ASR 时，才会把关键帧缩略图、脚本文本或音频发送到对应端点。本地模板模式不发起模型请求。
 - 导出包不复制参考视频、关键帧与参考音轨。
 
 ## 扩展点
 
-- **新模型提供商**：改 `server/providers.ts`（或按需拆分为多个模块）；保持 `chatJSON` / `generateImage` / `synthesizeRemote` / `transcribeAudio` 的签名，业务层无需改动。
+- **新模型提供商**：在 `shared/models.ts` 增加预设与（如有）`app/public/provider-icons/` 图标；协议适配改 `server/providers.ts`（或按需拆分为多个模块）；保持 `chatJSON` / `generateImage` / `synthesizeRemote` / `transcribeAudio` 的签名，业务层无需改动。应用内「模型」窗口会按 `MODEL_PROVIDER_ORDER` 自动列出预设。
 - **新导出器**：在 `server/exporters/` 添加生成函数，并在 `server/export.ts` 写入 bundle 与格式列表；注意 `project.json` 仍为唯一事实来源。
 - **新画面风格**：修改 `server/media.ts` 的 `generateDemoCard` / `renderPreviewFrame`，并同步 `server/templates/remotion/src/Replica.tsx` 使预览与可编辑工程一致。
 - **新叙事角色**：在 `shared/types.ts` 的 `BeatRole`、`shared/meta.ts` 的 `ROLE_META`、`server/analysis.ts` 的 `guessRoles` 与 `server/remix.ts` 的模板分支中同步扩展。
@@ -128,6 +136,8 @@ remix.beats（可编辑工程） ──► PATCH（标题、顺序、文案、�
 ## 测试
 
 - `tests/units.test.ts`：角色推断、镜头边界、文本映射、Brief 校验、模板原创性、配音时长回填、SRT、OTIO 结构、文档 / slug。
+- `tests/share.test.ts`：分享文案中提取链接、URL 分类、抖音 `_ROUTER_DATA` 解析容错。
+- `tests/models.test.ts`：提供商预设默认值、图标资源存在、提供商推断 / 视觉能力 / 密钥掩码，以及连接前的本地输入校验（不联网）。
 - `tests/pipeline.test.ts`：在隔离的 `data/test-*` 目录中端到端跑示例，校验 7 镜拆解、无抄袭的本地文案、素材文件、单镜重生成、预览时长与音轨、zip 内容、OTIO 与 Remotion 时间线、参考素材未进入导出包。没有 TTS 的系统会自动走静音路径并断言相应警告。
 
 ## 已知技术债

@@ -4,7 +4,7 @@ import type { HealthInfo, Project, ProjectSummary } from "../../shared/types.ts"
 import { api, errorMessage } from "./api";
 import { Home } from "./components/Home";
 import { Studio } from "./components/Studio";
-import { ProviderModal } from "./components/ProviderModal";
+import { ModelModal } from "./components/ModelModal";
 import { cx } from "./components/ui";
 
 type View = { name: "home" } | { name: "studio"; projectId: string };
@@ -197,7 +197,13 @@ export default function App() {
         />
       )}
 
-      <ProviderModal open={providerOpen} onClose={() => setProviderOpen(false)} health={health} />
+      <ModelModal
+        open={providerOpen}
+        onClose={() => setProviderOpen(false)}
+        health={health}
+        onChanged={refreshHealth}
+        notify={notify}
+      />
 
       {toast && (
         <div className={cx("toast", `toast-${toast.tone}`)} role="status" key={toast.id}>

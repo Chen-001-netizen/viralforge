@@ -34,6 +34,7 @@ ViralForge 的交付物是**工程**：
 ## 核心特性
 
 - **直接分享解析（v0.2 新增）**：把抖音「分享 → 复制链接」得到的**整段分享文案**直接粘到首页，自动提取链接、解析并下载公开视频，接着进入拆解——不用先保存视频再上传。抖音分享链接内置解析；其他平台（B站、小红书、快手、微博、YouTube 等）自动尝试 yt-dlp。
+- **一步接入模型（v0.3 新增）**：不用改 `.env`。点右上角「接入模型」，选择 DeepSeek / OpenAI / 通义千问 / 自定义 OpenAI 兼容接口，粘贴一行 API 密钥并点「连接并测试」。连接成功后，顶部和弹窗会显示对应提供商图标与「已连接」，AI 改写随即可用。
 - **一键拆解**：ffmpeg 镜头切分（可调灵敏度）、关键帧提取、主色板、音频能量、节奏与角色推断；可选接入 ASR 与视觉模型。
 - **两种焕新模式**
   - `本地模板`：零 API Key、完全离线可用（演示画面 + Windows 系统配音 + 本地合成节拍）。
@@ -76,6 +77,7 @@ npm start              # http://127.0.0.1:8787
 
 不配置任何模型也能跑完整条流程：打开首页 → 点 **用示例视频试试** → 在焕新弹窗里点 **生成我的版本** → 逐镜编辑 → 渲染预览 → 导出工程。  
 也可以不保存视频，直接在首页粘贴抖音分享文案，点 **解析分享并拆解**。
+想用 AI 改写文案：点首页右上角 **本地模式 · 接入模型** → 连接 DeepSeek → 粘贴一行 API Key → 连接并测试，即可看到 DeepSeek 图标与已连接状态。
 也可以直接跑命令行演示（约 20 秒，生成一个示例工程与工程包）：
 
 ```bash
@@ -87,6 +89,27 @@ pnpm demo              # 或 npx tsx scripts/demo.ts
 > 中文字体：Windows 会自动使用微软雅黑 / Bahnschrift；Linux / macOS 若 Canvas 或 Remotion 渲染中文出现方框，请安装 Noto Sans CJK / 思源黑体。  
 > 本地系统配音仅支持 Windows（SAPI，内置中文语音如 Microsoft Huihui）。其他系统可在 `.env` 配置模型 TTS，或保持静音并在工程里补配音。
 
+## 一步接入模型（v0.3 新增）
+
+想把拆解和文案交给 AI？不用改 `.env`，也不用重启：
+
+1. 打开首页，点右上角 **「本地模式 · 接入模型」**（或导航里的 **模型**）。
+2. 在「模型」窗口点 **连接 DeepSeek**。想用别家就点「添加模型提供商」，选 OpenAI、通义千问，或其他 OpenAI 兼容接口。
+3. 点 **「去 DeepSeek 开放平台复制 API Key」**，复制后粘贴到密钥框（一行即可；也可点输入框里的「粘贴」），然后点 **「连接并测试」**。
+4. 验证成功后，弹窗和首页右上角会显示 **DeepSeek 鲸鱼图标 +「DeepSeek 已连接 · deepseek-chat」**。之后在焕新弹窗选「AI 生成」，或在单镜里点「AI 改写」即可。
+
+![模型连接窗口](docs/screenshots/07-model-connect.png)
+![粘贴一行 API 密钥](docs/screenshots/07-model-key.png)
+![连接后顶部显示 DeepSeek 图标](docs/screenshots/07-model-header.png)
+
+**说明**
+
+- **密钥只存在本机**：写入 `data/settings.json`（整个 `data/` 已在 `.gitignore` 中），不会写进导出工程或 Git。界面只显示 `sk-••••1234` 这样的掩码；点「编辑」可以更换密钥或模型，点「断开连接」会删除保存的密钥并恢复本地模式。
+- **需要你自己在模型平台申请的 API Key**：ViralForge 不会读取 DeepSeek Harness 或其他应用的登录凭据，也不包含共享密钥；DeepSeek API 按官方平台规则计费。
+- **支持的提供商**：DeepSeek（默认 `deepseek-chat`）、OpenAI（默认 `gpt-4o-mini`）、通义千问（默认 `qwen-plus`）、其他 OpenAI 兼容接口（高级设置里可填 Base URL 与模型名称）。一次接入一个文本模型；切换提供商会替换当前连接。
+- **DeepSeek 是纯文本模型**：拆解时会跳过关键帧画面语义理解并在结果里明确提示，不影响 AI 改写文案、生成标题与画面提示词。
+- **应用内连接只接管文本模型**：生图、配音、语音识别仍按 `.env` 或本地回退运行（演示画面、Windows 系统语音、本地节拍）。如果 `.env` 里也配置了 `REPLICA_LLM_*`，启动时以它为基线，应用内保存的连接优先；断开后恢复 `.env` 基线。图片 / TTS / ASR 的相关变量仍见下方「高级配置」。
+
 ## 使用流程
 
 1. **放入参考视频**：**直接粘贴分享链接 / 整段分享文案**（推荐；无需先保存视频），或拖拽上传本地视频（MP4 / MOV / WebM / MKV），或使用内置原创示例。导入前需确认你拥有或已获授权使用该素材。
@@ -94,14 +117,15 @@ pnpm demo              # 或 npx tsx scripts/demo.ts
    - 分享链接必须是公开可访问的内容；需要登录、付费或受保护的内容无法解析，请改用你有权使用的本地文件。
 2. **等待拆解**：读取元数据 → 切分镜头 → 提取关键帧与主色 → 分析节奏与音频能量 → 识别口播文案（或读取你粘贴的）→ 可选视觉模型理解画面 → 生成蓝图。
 3. **查看拆解蓝图**：结构摘要、钩子与节奏洞察、风格标签、主色板、逐镜关键帧与原文案、节奏曲线（点击柱子定位原片）。
-4. **焕新设置**：填写主题 / 产品、目标人群、核心卖点（每行一个）、语气、结尾行动引导；选择「本地模板」或「AI 生成」。
-5. **逐镜精修**：在「成片工程」里选中任意节拍——
+4. **（可选）接入模型**：点右上角「本地模式 · 接入模型」→ 连接 DeepSeek → 粘贴一行 API Key → 连接并测试；成功后顶部显示 DeepSeek 图标与「已连接」。详见上一节。
+5. **焕新设置**：填写主题 / 产品、目标人群、核心卖点（每行一个）、语气、结尾行动引导；选择「本地模板」或「AI 生成」。
+6. **逐镜精修**：在「成片工程」里选中任意节拍——
    - 改角色、时长（后续镜头自动顺延）、大字标题、副标题、口播文案、镜头运动、强调色、画面提示词、导演说明；
    - 上传图片替换背景；
    - 「重新生成本镜」按当前文案重绘背景并重配口播；配置了文本模型后支持「AI 改写」；
    - 修改自动保存。**修改口播文案后配音不会自动更新**，面板会提示你点「重新生成本镜」。
-6. **渲染预览**：生成 H.264 / AAC 的压平预览 MP4；编辑后按钮会变为「更新预览」。
-7. **导出工程**：打包完成后自动下载 zip；详见下一节。
+7. **渲染预览**：生成 H.264 / AAC 的压平预览 MP4；编辑后按钮会变为「更新预览」。
+8. **导出工程**：打包完成后自动下载 zip；详见「导出包里有什么」。
 
 ## 直接分享解析（v0.2 新增）
 
@@ -164,13 +188,13 @@ npm run render      # 输出 out/replica.mp4
 
 **关于权利**：工程包**不包含参考视频原片与参考关键帧**。本地合成 BGM 仅为占位音轨，公开或商用前建议替换为已授权音乐。使用了第三方模型时，生成内容同时受对应模型服务条款约束。
 
-## 模型配置（完全可选）
+## 高级配置：.env 模型（完全可选）
 
-把配置写到项目根目录 `.env`（可从 `.env.example` 复制），然后重启服务。密钥只在本机使用，不会写进导出包。
+日常接入文本模型请直接用上面的「模型」窗口，不需要编辑 `.env`。这一节面向高级用户：用 `.env` 配置生图 / 配音 / 语音识别，或为文本模型设置启动基线。把配置写到项目根目录 `.env`（可从 `.env.example` 复制），然后重启服务。密钥只在本机使用，不会写进导出包。
 
 | 能力 | 变量 | 默认 / 说明 |
 | --- | --- | --- |
-| 文本 / 视觉 | `REPLICA_LLM_BASE_URL`、`REPLICA_LLM_API_KEY`、`REPLICA_LLM_MODEL` | OpenAI 兼容的 `/chat/completions`。默认 `https://api.openai.com/v1`、`gpt-4o-mini`。视觉拆解需要多模态模型。 |
+| 文本 / 视觉 | `REPLICA_LLM_BASE_URL`、`REPLICA_LLM_API_KEY`、`REPLICA_LLM_MODEL` | OpenAI 兼容的 `/chat/completions`。默认不启用；应用内保存的连接优先于这里。视觉拆解需要多模态模型。 |
 | 生图 | `REPLICA_IMAGE_BASE_URL`、`REPLICA_IMAGE_API_KEY`、`REPLICA_IMAGE_MODEL`、`REPLICA_IMAGE_SIZE` | 默认复用 LLM 地址与密钥，模型 `gpt-image-1`，尺寸 `1024x1536`。设 `REPLICA_IMAGE_MODEL=off` 可显式关闭。 |
 | 配音 TTS | `REPLICA_TTS_BASE_URL`、`REPLICA_TTS_API_KEY`、`REPLICA_TTS_MODEL`、`REPLICA_TTS_VOICE` | 默认复用 LLM 地址与密钥，`tts-1` / `alloy`。失败或关闭时尝试 Windows 系统语音。 |
 | 语音识别 ASR | `REPLICA_ASR_BASE_URL`、`REPLICA_ASR_API_KEY`、`REPLICA_ASR_MODEL` | 默认 `whisper-1`。`response_format=verbose_json` 不兼容时自动退回 `json`。 |
@@ -185,7 +209,7 @@ npm run render      # 输出 out/replica.mp4
 
 这个仓库在发布前实际跑过以下验证（2026-12）：
 
-- **单元测试 + 端到端管线测试**：`pnpm test` 全部通过。管线测试在约 22 秒内完成“示例视频 → 拆解 7 镜 → 本地焕新 → 单镜重生成 → 预览渲染 → 工程导出 zip”，并检查 zip 内文件与 OTIO 结构。
+- **单元测试 + 端到端管线测试**：`pnpm test` 全部通过（19 项：单元、分享解析、模型设置、端到端管线）。管线测试在约 22 秒内完成“示例视频 → 拆解 7 镜 → 本地焕新 → 单镜重生成 → 预览渲染 → 工程导出 zip”，并检查 zip 内文件与 OTIO 结构。
 - **导出的 Remotion 工程可安装、可类型检查、可渲染**：解压导出的工程后 `pnpm install`、`pnpm exec tsc --noEmit` 通过；用 Remotion `4.0.552` + 本机 Chrome 执行 `remotion render`，产出 `out/replica.mp4`（27.819s、6.8MB）。渲染帧见下：
 
   ![Remotion 渲染帧](docs/screenshots/remotion-render-frame.png)
@@ -194,7 +218,9 @@ npm run render      # 输出 out/replica.mp4
 - **真实分享文案直读**：用从抖音「复制链接」得到的整段分享文案（53 分钟公开视频）实测，内置解析器从文字中提取 `v.douyin.com` 链接、读取公开分享页并下载原始 MP4（205MB），并在约 67 秒内完成 10 个节拍的拆解，无需先保存视频，也无需 Cookie。
 - **通用平台解析**：用 B站 视频链接通过 yt-dlp 路径实测解析并下载 MP4（21.5MB）成功。yt-dlp 自动下载管理器已实现（官方 GitHub Release + curl/fetch 回退），但本验证环境到 GitHub 的连接不稳定，未完成整包下载验证，因此保留 `REPLICA_YTDLP_PATH` 手动指定路径。
 - **浏览器完整流程**：用 Playwright + 本机 Chrome 实际点击跑通 `示例 → 拆解 → 焕新弹窗 → 本地生成 → 改标题 → 改时长并验证自动顺延 → 播放 / 暂停 → 重新生成本镜 → 渲染预览 → 导出并下载 zip`，全过程无控制台错误。截图在 [docs/screenshots](docs/screenshots)。
-- **未用真实密钥实测模型路径**：OpenAI 兼容的 LLM / 生图 / TTS / ASR 适配器按接口规范实现，具备错误回退，但本仓库的验证环境没有 API Key，因此没有对真实厂商端点做联网实测。欢迎在 issue 里反馈具体网关的兼容性。
+- **一步接入模型（本地模拟网关）**：用 Playwright + 本机 Chrome 实际点击跑通「接入模型 → 连接 DeepSeek → 粘贴密钥 → 连接并测试 → 顶部显示 DeepSeek 鲸鱼图标与已连接 → 编辑 → 断开」；同时验证空密钥被拦截、错误密钥（HTTP 401）给出内联错误且不保存、密钥只以掩码返回，并确认 `data/settings.json` 不能通过 `/media` 读取（404）。测试使用本地模拟的 `/v1/models` 与 `/v1/chat/completions` 服务，未访问真实厂商端点。
+- **连接可跨重启保留**：保存连接后重启后端，`/api/settings/models` 仍返回已连接，`/api/health` 显示文本模型启用；断开后 `data/settings.json` 被删除并恢复本地模式。
+- **未用真实密钥实测模型端点**：OpenAI 兼容的 LLM / 生图 / TTS / ASR 适配器按接口规范实现，具备错误回退；一步接入已用本地模拟网关验证，但本仓库没有 API Key，因此未对真实 DeepSeek / OpenAI / 通义千问端点做联网实测。DeepSeek 预设使用其 OpenAI 兼容接口（`https://api.deepseek.com/v1`、`deepseek-chat`）；粘贴自己的 Key 后，「连接并测试」会先请求 `/models`，必要时回退一次最小 `/chat/completions`。欢迎在 issue 反馈具体网关的兼容性。
 - **未在具体剪辑软件内实测 OTIO 导入**：只验证了 OTIO 核心库读取。不同 NLE 对 OTIO 的导入支持与限制请以实际软件为准。
 
 ## 架构一览
@@ -214,8 +240,8 @@ flowchart LR
 - **后端**：Node + Express + TypeScript（tsx），`server/`。
 - **前端**：React 19 + Vite，`app/`；纯 CSS 设计系统，无 UI 框架。
 - **媒体**：`ffmpeg-static` / `ffprobe-static`、`@napi-rs/canvas`、原生 TTS（SAPI）与一个无依赖的本地节拍合成器。
-- **存储**：`data/projects/<id>/project.json` + 素材；`data/exports/<id>/*.zip`。
-- **共享模型**：`shared/types.ts`、`shared/meta.ts`、`shared/links.ts`。
+- **存储**：`data/projects/<id>/project.json` + 素材；`data/exports/<id>/*.zip`；应用内模型连接存于 `data/settings.json`（本地明文，POSIX 权限 0600，不进入 Git 与导出包）。
+- **共享模型**：`shared/types.ts`、`shared/meta.ts`、`shared/links.ts`、`shared/models.ts`（提供商预设与图标目录）。
 
 更详细的数据流、模块表、API 与扩展点见 [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md)；工程 JSON 字段说明见 [docs/PROJECT_FORMAT.md](docs/PROJECT_FORMAT.md)。
 
@@ -233,12 +259,13 @@ flowchart LR
 
 ## 已知限制与路线图
 
-这是一个可以完整跑通的 **v0.2 MVP**，有意的取舍：
+这是一个可以完整跑通的 **v0.3 MVP**，有意的取舍：
 
 - 分享解析只支持公开可访问的内容：需要登录、付费或受保护的内容无法解析；抖音图文作品暂不支持；其他平台依赖 yt-dlp 的支持范围，首次使用需联网下载解析组件。平台页面改版也可能导致解析暂时失效，这时仍可上传本地文件。长视频可导入但拆解 / 渲染较慢。
 - 画面以“每镜一张图 + 缓推 / 缓拉 / 横摇动效”为主；没有视频生成模型、转场库、复杂特效、口型同步或换脸。
 - 本地拆解是启发式的：镜头角色来自位置与叙事顺序，画面语义与屏显文字需要视觉模型才能解析；没有 OCR。
 - 文案模板针对中文短视频优化，英文等语言建议使用 AI 模式（本地模板仍会生成中文提示）。
+- 应用内「模型」窗口当前只接管文本 / 视觉 LLM；生图、TTS、ASR 仍需在 `.env` 配置（未配置时走本地回退）。真实厂商端点的兼容性尚未做矩阵实测。
 - 本地 BGM 是代码合成的占位节拍，不是可商用的音乐库。
 - 前端以桌面浏览器为主；移动端可浏览，但未针对触屏精修。
 - 没有内置多用户 / 权限 / 云端存储；设计为单机本地工作室。

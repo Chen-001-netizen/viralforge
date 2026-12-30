@@ -1,6 +1,8 @@
 /**
  * UI smoke test + screenshots against a running server.
- * Usage: tsx scripts/ui-shot.ts [--flow]
+ * Usage: tsx scripts/ui-shot.ts
+ * Set VF_PROJECT_ID=<id> to capture a specific project instead of the newest
+ * finished remix (useful when generating the README screenshots).
  */
 import fs from "node:fs/promises";
 import fsSync from "node:fs";
@@ -33,11 +35,13 @@ async function main(): Promise<void> {
   console.log("home title:", await page.title());
   console.log("home h1:", (await page.locator("h1").innerText()).replace(/\n/g, " / "));
 
-  // Open the most recent project that already has a finished remix.
+  // Open the requested project, or the most recent one with a finished remix.
   const list = (await (await fetch(`${BASE}/api/projects`)).json()) as { projects: Array<{ id: string; remixStatus: string; updatedAt: string }> };
-  const finished = list.projects
-    .filter((p) => p.remixStatus === "done")
-    .sort((a, b) => (a.updatedAt < b.updatedAt ? 1 : -1))[0];
+  const requestedId = process.env.VF_PROJECT_ID?.trim();
+  const finished = requestedId
+    ? list.projects.find((p) => p.id === requestedId)
+    : list.projects.filter((p) => p.remixStatus === "done").sort((a, b) => (a.updatedAt < b.updatedAt ? 1 : -1))[0];
+  if (requestedId && !finished) throw new Error(`VF_PROJECT_ID=${requestedId} was not found`);
   if (finished) {
     await page.goto(`${BASE}/#/p/${finished.id}`, { waitUntil: "domcontentloaded" });
     await page.waitForSelector(".workspace", { timeout: 15000 });
@@ -68,15 +72,13 @@ async function main(): Promise<void> {
     await page.screenshot({ path: path.join(outDir, "05-export-modal.png") });
     await page.locator(".export-modal .modal-close").click();
 
-    // Provider modal
-    await page.locator(".conn-pill").count();
   }
   await page.goto(BASE, { waitUntil: "networkidle" });
-  await page.getByRole("button", { name: "模型配置" }).first().click();
-  await page.waitForSelector(".provider-modal");
+  await page.locator(".conn-pill").click();
+  await page.waitForSelector(".model-modal");
   await page.waitForTimeout(300);
-  await page.screenshot({ path: path.join(outDir, "06-provider-modal.png") });
-  await page.locator(".provider-modal .modal-close").click();
+  await page.screenshot({ path: path.join(outDir, "07-model-connect.png") });
+  await page.locator(".model-modal .modal-close").click();
 
   console.log(errors.length ? `ERRORS:\n${errors.join("\n")}` : "no console errors");
   await browser.close();

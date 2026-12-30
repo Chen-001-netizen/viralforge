@@ -26,6 +26,7 @@ import { ROLE_META, aspectLabel, formatBytes, formatDuration } from "../../../sh
 import { extractShareUrl, linkPreview } from "../../../shared/links.ts";
 import { api, errorMessage, mediaUrl } from "../api";
 import { Brand, BrandMark } from "./Brand";
+import { ProviderIcon } from "./ProviderIcon";
 import { Spinner, cx } from "./ui";
 
 export interface HomeProps {
@@ -182,13 +183,22 @@ export function Home({ health, projects, onOpenProject, onCreated, onShowProvide
           <a href="#exports">导出工程</a>
           {projects.length > 0 && <a href="#recent">最近工程</a>}
           <button type="button" onClick={onShowProviders}>
-            模型配置
+            模型
           </button>
         </nav>
         <div className="nav-right">
-          <button type="button" className="conn-pill" onClick={onShowProviders} title="查看模型配置">
-            <span className={cx("conn-dot", llmReady && "on")} />
-            {health ? (llmReady ? `AI 已接入 · ${health.providers.llm.model}` : "本地模式 · 点此接入模型") : "检测环境中…"}
+          <button
+            type="button"
+            className={cx("conn-pill", llmReady && "connected")}
+            onClick={onShowProviders}
+            title={llmReady ? "查看或管理已连接的模型" : "接入模型提供商"}
+          >
+            {llmReady ? <ProviderIcon providerId={health?.providers.llm.providerId} size={16} /> : <span className="conn-dot" />}
+            {health
+              ? llmReady
+                ? `${health.providers.llm.label ?? "模型"} 已连接 · ${health.providers.llm.model}`
+                : "本地模式 · 接入模型"
+              : "检测环境中…"}
           </button>
           {health?.repoUrl ? (
             <a className="btn btn-ghost btn-sm nav-github" href={health.repoUrl} target="_blank" rel="noreferrer">
@@ -506,7 +516,7 @@ export function Home({ health, projects, onOpenProject, onCreated, onShowProvide
               <Wand2 size={13} /> 未配置模型时使用本地模板，不发送任何内容到外部
             </span>
             <button type="button" className="text-btn" onClick={onShowProviders}>
-              查看模型配置 <ArrowUpRight size={13} />
+              模型设置 <ArrowUpRight size={13} />
             </button>
           </div>
         </section>
@@ -777,7 +787,7 @@ export function Home({ health, projects, onOpenProject, onCreated, onShowProvide
         </div>
         <div className="footer-right">
           <button type="button" className="text-btn" onClick={onShowProviders}>
-            模型配置
+            模型
           </button>
           <span>MIT License</span>
           <span>请遵守原创与 AI 内容标识规范</span>
