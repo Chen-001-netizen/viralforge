@@ -9,3 +9,6 @@ Thumbs.db
 .vite/
 remotion-out/
 .tmp-ui/
+.runtime/
+*.zip
+!examples/*.zip

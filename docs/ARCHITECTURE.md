@@ -33,7 +33,7 @@ server/
   providers.ts        OpenAI 兼容的 chat / images / audio.speech / transcriptions
   jobs.ts             内存任务表（单镜重生成进度）
 app/                  React 19 + Vite 前端（首页、蓝图、编辑器、弹窗）
-scripts/              make-sample.ts · demo.ts · ui-shot.ts · ui-share-shot.ts · ui-flow.ts
+scripts/              make-sample.ts · demo.ts · ui-shot.ts · ui-share-shot.ts · ui-flow.ts · windows-launch.ps1
 tests/                units.test.ts · share.test.ts · models.test.ts · pipeline.test.ts
 samples/              原创合成示例视频、口播文本、时间元数据
 ```

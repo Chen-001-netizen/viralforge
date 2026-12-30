@@ -45,7 +45,7 @@ const ffprobeBinary =
     : "ffprobe";
 
 export const config = {
-  version: "0.4.0",
+  version: "0.4.1",
   port: num("PORT", 8787),
   host: env("HOST", "127.0.0.1"),
   dataDir: path.resolve(cwd, env("REPLICA_DATA_DIR", "data")),

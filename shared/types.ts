@@ -7,7 +7,7 @@
  */
 
 export const PROJECT_SCHEMA = "viralforge.project/0.1" as const;
-export const APP_VERSION = "0.4.0";
+export const APP_VERSION = "0.4.1";
 
 export type BeatRole = "hook" | "context" | "problem" | "point" | "proof" | "twist" | "cta";
 export type Motion = "zoom-in" | "zoom-out" | "pan-left" | "pan-right" | "static";

@@ -60,7 +60,7 @@ async function downloadYtDlp(target: string): Promise<void> {
     try {
       await run(
         curlPath,
-        ["-L", "--fail", "--silent", "--show-error", "--retry", "2", "--max-time", "600", "-A", "ViralForge/0.4 (+share-import)", "-o", part, url],
+        ["-L", "--fail", "--silent", "--show-error", "--retry", "2", "--max-time", "600", "-A", "ViralForge/0.4.1 (+share-import)", "-o", part, url],
         { timeoutMs: 11 * 60 * 1000 },
       );
       const curlStat = await fs.stat(part).catch(() => undefined);
@@ -80,7 +80,7 @@ async function downloadYtDlp(target: string): Promise<void> {
   try {
     res = await fetch(url, {
       redirect: "follow",
-      headers: { "user-agent": "ViralForge/0.4 (+share-import)" },
+      headers: { "user-agent": "ViralForge/0.4.1 (+share-import)" },
       signal: AbortSignal.timeout(10 * 60 * 1000),
     });
   } catch (err: any) {
