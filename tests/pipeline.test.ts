@@ -14,7 +14,7 @@ process.env.REPLICA_LOCAL_BGM = "on";
 
 const { createSampleProject } = await import("../server/ingest.ts");
 const { runAnalysis } = await import("../server/analysis.ts");
-const { runRegenerateBeat, runRemix } = await import("../server/remix.ts");
+const { runGeneratePreview, runRegenerateBeat, runRemix } = await import("../server/remix.ts");
 const { runRender } = await import("../server/render.ts");
 const { getExportZipPath, runExport } = await import("../server/export.ts");
 const { probeVideo } = await import("../server/ffmpeg.ts");
@@ -82,6 +82,17 @@ test("sample → analysis → local remix → regenerate → render → editable
     if (i > 0) assert.equal(beat.startSec, project.remix.beats[i - 1].endSec);
   }
   assert.equal(allCopy.includes("自动归类每一笔流水"), true, "selling points should be used");
+
+  // Image-only preview generation refreshes the visual without touching voice or timing.
+  const previewTarget = project.remix.beats[1];
+  const oldPreviewAssetAt = previewTarget.asset!.updatedAt;
+  const previewVoiceBefore = structuredClone(previewTarget.voice);
+  const previewEndBefore = previewTarget.endSec;
+  await runGeneratePreview(project, previewTarget.id);
+  assert.notEqual(project.remix.beats[1].asset!.updatedAt, oldPreviewAssetAt, "preview should update the asset");
+  assert.deepEqual(project.remix.beats[1].voice, previewVoiceBefore, "preview must not re-voice the beat");
+  assert.equal(project.remix.beats[1].endSec, previewEndBefore, "preview must not change timing");
+  assert.equal(project.remix.beats[1].asset!.prompt, project.remix.beats[1].visualPrompt);
 
   // Single beat regeneration updates the asset and keeps the timeline contiguous.
   const target = project.remix.beats[2];

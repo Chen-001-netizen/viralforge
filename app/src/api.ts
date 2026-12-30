@@ -78,6 +78,11 @@ export const api = {
       `/api/projects/${encodeURIComponent(id)}/beats/${encodeURIComponent(beatId)}/regenerate`,
       jsonInit("POST", payload),
     ),
+  generatePreview: (id: string, beatId: string) =>
+    request<{ jobId: string }>(
+      `/api/projects/${encodeURIComponent(id)}/beats/${encodeURIComponent(beatId)}/generate-preview`,
+      jsonInit("POST", {}),
+    ),
   job: (jobId: string) => request<JobInfo>(`/api/jobs/${encodeURIComponent(jobId)}`),
   uploadAsset: (id: string, beatId: string, file: File) => {
     const form = new FormData();

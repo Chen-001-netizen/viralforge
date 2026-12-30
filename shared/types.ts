@@ -7,7 +7,7 @@
  */
 
 export const PROJECT_SCHEMA = "viralforge.project/0.1" as const;
-export const APP_VERSION = "0.3.0";
+export const APP_VERSION = "0.4.0";
 
 export type BeatRole = "hook" | "context" | "problem" | "point" | "proof" | "twist" | "cta";
 export type Motion = "zoom-in" | "zoom-out" | "pan-left" | "pan-right" | "static";
@@ -238,13 +238,21 @@ export interface HealthInfo {
 export interface JobInfo {
   id: string;
   projectId: string;
-  type: "regenerate";
+  type: "regenerate" | "preview";
   status: "running" | "done" | "failed";
   progress: number;
   stage: string;
   error?: string;
   createdAt: string;
   completedAt?: string;
+}
+
+/** Front-end view of the single-beat job currently shown in the editor. */
+export interface BeatJobState {
+  beatId: string;
+  kind: "beat" | "preview";
+  stage: string;
+  progress: number;
 }
 
 export type RemixRequestMode = "auto" | "local" | "ai";

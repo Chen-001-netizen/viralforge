@@ -156,7 +156,7 @@ function authHeaders(apiKey: string): Record<string, string> {
     authorization: `Bearer ${apiKey}`,
     "content-type": "application/json",
     accept: "application/json",
-    "user-agent": "ViralForge/0.3 (+model-connect)",
+    "user-agent": "ViralForge/0.4 (+model-connect)",
   };
 }
 

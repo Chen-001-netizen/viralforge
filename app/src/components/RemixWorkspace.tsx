@@ -9,7 +9,7 @@ import {
   SkipForward,
   Type,
 } from "lucide-react";
-import type { HealthInfo, Project, RemixBeat } from "../../../shared/types.ts";
+import type { BeatJobState, HealthInfo, Project, RemixBeat } from "../../../shared/types.ts";
 import {
   ROLE_META,
   aspectLabel,
@@ -31,10 +31,11 @@ export interface RemixWorkspaceProps {
   selectedBeatId: string | null;
   onSelectBeat: (id: string) => void;
   disabled: boolean;
-  regen: { beatId: string; stage: string; progress: number } | null;
+  regen: BeatJobState | null;
   onEditBeat: (id: string, patch: Partial<RemixBeat> & { durationSec?: number }) => void;
   onMoveBeat: (id: string, dir: -1 | 1) => void;
   onRegenerateBeat: (id: string, rewriteCopy: boolean, instruction: string) => void;
+  onGeneratePreviewBeat: (id: string) => void;
   onUploadAsset: (id: string, file: File) => void;
 }
 
@@ -94,6 +95,7 @@ export function RemixWorkspace({
   onEditBeat,
   onMoveBeat,
   onRegenerateBeat,
+  onGeneratePreviewBeat,
   onUploadAsset,
 }: RemixWorkspaceProps) {
   const beats = project.remix.beats;
@@ -196,12 +198,15 @@ export function RemixWorkspace({
         </div>
       </aside>
 
-      {/* ---------------- Center: stage + transport + timeline ---------------- */}
+      {/* ---------------- Center: stage + timeline ---------------- */}
       <section className="center-col">
         <div className="stage-panel panel">
           <div className="stage-head">
             <span>STUDIO PREVIEW · {aspectLabel(project.source.aspect)}</span>
             <span className="stage-head-right">
+              <span className="stage-time">
+                {formatTime(player.t)} <em>/ {formatTime(duration)}</em>
+              </span>
               <i className={cx("live-dot", player.playing && "on")} /> {player.playing ? "PLAYING" : "PAUSED"}
             </span>
           </div>
@@ -268,42 +273,37 @@ export function RemixWorkspace({
                     {pad2(currentIndex + 1)} / {pad2(beats.length)}
                   </span>
                 </div>
-                {!player.playing && (
-                  <button type="button" className="preview-bigplay" onClick={player.toggle} aria-label="播放预览">
-                    <Play size={22} fill="currentColor" />
+                <div className="preview-controls" role="group" aria-label="预览播放控制">
+                  <button type="button" className="preview-skip" onClick={goPrev} title="上一镜" aria-label="上一镜">
+                    <SkipBack size={14} />
                   </button>
-                )}
+                  <button
+                    type="button"
+                    className="preview-play"
+                    onClick={player.toggle}
+                    title={player.playing ? "暂停预览" : "播放预览"}
+                    aria-label={player.playing ? "暂停预览" : "播放预览"}
+                  >
+                    {player.playing ? <Pause size={15} fill="currentColor" /> : <Play size={15} fill="currentColor" />}
+                  </button>
+                  <button type="button" className="preview-skip" onClick={goNext} title="下一镜" aria-label="下一镜">
+                    <SkipForward size={14} />
+                  </button>
+                </div>
+                <input
+                  type="range"
+                  className="preview-progress"
+                  min={0}
+                  max={Math.max(0.01, duration)}
+                  step={0.01}
+                  value={Math.min(player.t, duration)}
+                  onChange={(e) => player.seek(Number(e.target.value))}
+                  aria-label="预览进度"
+                  title="拖动调整预览进度"
+                  style={{ ["--fill" as any]: `${duration ? (player.t / duration) * 100 : 0}%` }}
+                />
               </div>
             </div>
-          </div>
-        </div>
-
-        <div className="transport panel">
-          <div className="transport-controls">
-            <button type="button" className="icon-btn" onClick={goPrev} title="上一镜" aria-label="上一镜">
-              <SkipBack size={17} />
-            </button>
-            <button type="button" className="play-btn" onClick={player.toggle} aria-label={player.playing ? "暂停" : "播放"}>
-              {player.playing ? <Pause size={19} fill="currentColor" /> : <Play size={19} fill="currentColor" />}
-            </button>
-            <button type="button" className="icon-btn" onClick={goNext} title="下一镜" aria-label="下一镜">
-              <SkipForward size={17} />
-            </button>
-          </div>
-          <input
-            type="range"
-            className="scrubber"
-            min={0}
-            max={Math.max(0.01, duration)}
-            step={0.01}
-            value={Math.min(player.t, duration)}
-            onChange={(e) => player.seek(Number(e.target.value))}
-            aria-label="时间线进度"
-            style={{ ["--fill" as any]: `${duration ? (player.t / duration) * 100 : 0}%` }}
-          />
-          <div className="transport-time">
-            <strong>{formatTime(player.t)}</strong>
-            <span>/ {formatTime(duration)}</span>
           </div>
         </div>
 
@@ -462,6 +462,7 @@ export function RemixWorkspace({
           onEdit={(patch, opts) => onEditBeat(selected.id, patch as Partial<RemixBeat> & { durationSec?: number })}
           onMove={(dir) => onMoveBeat(selected.id, dir)}
           onRegenerate={(rewriteCopy, instruction) => onRegenerateBeat(selected.id, rewriteCopy, instruction)}
+          onGeneratePreview={() => onGeneratePreviewBeat(selected.id)}
           onUpload={(file) => onUploadAsset(selected.id, file)}
         />
       </aside>

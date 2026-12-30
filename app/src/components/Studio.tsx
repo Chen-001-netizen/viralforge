@@ -11,7 +11,7 @@ import {
   Sparkles,
   Wand2,
 } from "lucide-react";
-import type { HealthInfo, Project, ProjectPatch, RemixBeat, RemixBrief } from "../../../shared/types.ts";
+import type { BeatJobState, HealthInfo, Project, ProjectPatch, RemixBeat, RemixBrief } from "../../../shared/types.ts";
 import {
   ANALYSIS_STEPS,
   aspectLabel,
@@ -141,7 +141,7 @@ export function Studio({
   const [selectedBeatId, setSelectedBeatId] = useState<string | null>(null);
   const [briefOpen, setBriefOpen] = useState(false);
   const [exportOpen, setExportOpen] = useState(false);
-  const [regen, setRegen] = useState<{ beatId: string; stage: string; progress: number } | null>(null);
+  const [regen, setRegen] = useState<BeatJobState | null>(null);
   const [saveState, setSaveState] = useState<SaveState>("idle");
   const [retrying, setRetrying] = useState(false);
   const projectRef = useRef<Project | null>(project);
@@ -368,7 +368,12 @@ export function Studio({
     await onRefreshProject();
   };
 
-  const handleRegenerate = async (beatId: string, rewriteCopy: boolean, instruction: string) => {
+  const runBeatJob = async (
+    beatId: string,
+    kind: BeatJobState["kind"],
+    startJob: (projectId: string) => Promise<{ jobId: string }>,
+    successText: string,
+  ) => {
     if (!projectRef.current || regen) return;
     if (projectRef.current.render.status === "running" || projectRef.current.exportState.status === "running") {
       notify("请等待当前的渲染 / 导出任务完成后再重绘", "info");
@@ -377,15 +382,15 @@ export function Studio({
     const ok = await flushSave();
     if (!ok) return;
     const projectIdCaptured = projectRef.current.id;
-    setRegen({ beatId, stage: "排队中", progress: 0 });
+    setRegen({ beatId, kind, stage: "排队中", progress: 0 });
     try {
-      const { jobId } = await api.regenerateBeat(projectIdCaptured, beatId, { rewriteCopy, instruction });
+      const { jobId } = await startJob(projectIdCaptured);
       const poll = async () => {
         if (!mountedRef.current) return;
         try {
           const job = await api.job(jobId);
           if (!mountedRef.current) return;
-          setRegen({ beatId, stage: job.stage, progress: job.progress });
+          setRegen({ beatId, kind, stage: job.stage, progress: job.progress });
           if (job.status === "running") {
             regenTimerRef.current = window.setTimeout(poll, 650);
             return;
@@ -395,8 +400,8 @@ export function Studio({
           projectRef.current = fresh;
           onProjectUpdate(fresh);
           setRegen(null);
-          if (job.status === "done") notify("本镜已重新生成", "ok");
-          else notify(job.error ?? "本镜重新生成失败", "error");
+          if (job.status === "done") notify(successText, "ok");
+          else notify(job.error ?? (kind === "preview" ? "本镜画面预览生成失败" : "本镜重新生成失败"), "error");
         } catch (err) {
           if (!mountedRef.current) return;
           setRegen(null);
@@ -406,9 +411,20 @@ export function Studio({
       regenTimerRef.current = window.setTimeout(poll, 450);
     } catch (err) {
       setRegen(null);
-      notify(`重新生成失败：${errorMessage(err)}`, "error");
+      notify(`${kind === "preview" ? "生成预览" : "重新生成"}失败：${errorMessage(err)}`, "error");
     }
   };
+
+  const handleRegenerate = (beatId: string, rewriteCopy: boolean, instruction: string) =>
+    void runBeatJob(
+      beatId,
+      "beat",
+      (projectId) => api.regenerateBeat(projectId, beatId, { rewriteCopy, instruction }),
+      "本镜已重新生成",
+    );
+
+  const handleGeneratePreview = (beatId: string) =>
+    void runBeatJob(beatId, "preview", (projectId) => api.generatePreview(projectId, beatId), "本镜画面预览已生成");
 
   const handleUploadAsset = async (beatId: string, file: File) => {
     if (!projectRef.current || regen) return;
@@ -684,6 +700,7 @@ export function Studio({
                 onEditBeat={handleEditBeat}
                 onMoveBeat={handleMoveBeat}
                 onRegenerateBeat={handleRegenerate}
+                onGeneratePreviewBeat={handleGeneratePreview}
                 onUploadAsset={handleUploadAsset}
               />
             ) : (

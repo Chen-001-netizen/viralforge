@@ -737,4 +737,43 @@ export async function runRegenerateBeat(
   }
 }
 
+/**
+ * Refresh only one beat's visual from its current visualPrompt. Unlike
+ * runRegenerateBeat this never rewrites copy, re-voices the beat or changes
+ * the timeline; it is the lightweight action behind the AI preview box.
+ */
+export async function runGeneratePreview(
+  project: Project,
+  beatId: string,
+  onProgress?: ProgressFn,
+): Promise<void> {
+  const remix = project.remix;
+  if (remix.status !== "done") throw new Error("当前项目还没有可编辑的成片，请先生成焕新版本");
+  const beat = remix.beats.find((b) => b.id === beatId);
+  if (!beat) throw new HttpError(404, "找不到这个镜头");
+  const warnings = [...(remix.warnings ?? [])];
+  const useAI = config.providers.image.enabled;
+
+  try {
+    if (!beat.visualPrompt.trim()) {
+      throw new HttpError(400, "请先填写画面提示词，再生成画面");
+    }
+    onProgress?.(useAI ? "AI 生成本镜画面" : "生成本地演示画面", 28);
+    beat.asset = await makeBeatVisual(project, beat, {
+      useAI,
+      warnings,
+      variant: Math.floor(Math.random() * 1_000_000),
+    });
+    onProgress?.("写入工程", 88);
+    remix.warnings = uniq(warnings);
+    remix.updatedAt = nowIso();
+    onProgress?.("完成", 100);
+    await saveProject(project);
+  } catch (err) {
+    remix.warnings = uniq([...warnings, `本镜画面预览生成失败：${shortError(err)}`]);
+    await saveProject(project).catch(() => undefined);
+    throw err;
+  }
+}
+
 export { MOTION_LABELS, LOCAL_TTS_LABEL, LOCAL_BGM_PROVIDER, DEMO_VISUAL_PROVIDER };

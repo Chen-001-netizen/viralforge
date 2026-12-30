@@ -82,7 +82,11 @@ async function main(): Promise<void> {
   const beforeAssetAt = firstBeat.asset.updatedAt as string;
 
   console.log("→ edit headline");
-  const headlineBox = page.locator(".inspector textarea").first();
+  const headlineBox = page
+    .locator(".inspector .insp-section")
+    .filter({ has: page.locator(".insp-section-title", { hasText: "屏幕文案" }) })
+    .locator("textarea")
+    .first();
   await headlineBox.fill("这是测试标题\n第二行");
   await page.waitForSelector(".save-state:has-text('已保存')", { timeout: 10000 });
   await sleep(250);
@@ -104,13 +108,20 @@ async function main(): Promise<void> {
   if (Math.abs(b1.startSec - b0.endSec) > 0.002) throw new Error("timeline is not contiguous after duration edit");
 
   console.log("→ play / pause preview");
-  await page.locator(".preview-bigplay").click();
+  await page.locator(".preview-play").click();
   await sleep(1500);
   const playingText = await page.locator(".stage-head-right").innerText();
   await page.screenshot({ path: path.join(outDir, "14-playing.png") });
-  await page.locator(".play-btn").click();
-  console.log("   transport during play:", playingText.replace(/\s+/g, " "));
+  await page.locator(".preview-play").click();
+  console.log("   stage header during play:", playingText.replace(/\s+/g, " "));
   if (!playingText.includes("PLAYING")) throw new Error("preview did not enter playing state");
+  const progressBox = await page.locator(".preview-progress").boundingBox();
+  if (!progressBox) throw new Error("preview progress bar was not found");
+  await page.mouse.click(progressBox.x + progressBox.width * 0.5, progressBox.y + progressBox.height / 2);
+  await sleep(350);
+  const seekText = (await page.locator(".stage-time").innerText()).replace(/\s+/g, " ").trim();
+  console.log("   stage time after progress seek:", seekText);
+  if (/^00:00\.0/.test(seekText)) throw new Error("progress bar click did not seek the preview");
 
   console.log("→ regenerate first beat (visual + voice)");
   await page.locator(".regen-actions .btn").first().click();
@@ -127,6 +138,33 @@ async function main(): Promise<void> {
   await sleep(600);
   console.log(`   new asset: ${project.remix.beats[0].asset.provider} @ ${project.remix.beats[0].asset.updatedAt}`);
   await page.screenshot({ path: path.join(outDir, "15-regenerated.png") });
+
+  console.log("→ generate preview only (visual refresh, voice/timing unchanged)");
+  const previewPrompt = page.locator(".ai-preview-prompt");
+  const oldPrompt = await previewPrompt.inputValue();
+  await previewPrompt.fill(`${oldPrompt} 柔和逆光，电影感。`);
+  await page.waitForSelector(".save-state:has-text('已保存')", { timeout: 10000 });
+  await sleep(250);
+  project = await api(page, `/api/projects/${projectId}`);
+  const beforePreviewAt = project.remix.beats[0].asset.updatedAt;
+  const previewVoiceBefore = JSON.stringify(project.remix.beats[0].voice ?? null);
+  const previewEndBefore = project.remix.beats[0].endSec;
+  await page.locator(".ai-preview-generate").click();
+  let previewDone = false;
+  for (let i = 0; i < 80; i++) {
+    await sleep(350);
+    project = await api(page, `/api/projects/${projectId}`);
+    if (project.remix.beats[0].asset?.updatedAt !== beforePreviewAt) {
+      previewDone = true;
+      break;
+    }
+  }
+  if (!previewDone) throw new Error("AI preview generation did not finish");
+  await page.waitForSelector(".ai-preview-generate:not([disabled])", { timeout: 10000 });
+  await sleep(350);
+  if (JSON.stringify(project.remix.beats[0].voice ?? null) !== previewVoiceBefore) throw new Error("preview generation changed the voice");
+  if (project.remix.beats[0].endSec !== previewEndBefore) throw new Error("preview generation changed the timing");
+  console.log(`   preview refreshed: ${project.remix.beats[0].asset.provider} @ ${project.remix.beats[0].asset.updatedAt}; voice/timing unchanged`);
 
   console.log("→ render preview");
   const renderBtn = page.locator(".studio-right .btn", { hasText: /更新预览|渲染预览/ });

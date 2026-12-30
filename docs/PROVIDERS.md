@@ -43,6 +43,14 @@ REPLICA_LLM_MODEL=gpt-4o-mini
 | 配音 | `POST {base}/audio/speech` | 请求 mp3；`input` 为清理过 Markdown 标记的口播。 |
 | 语音识别 | `POST {base}/audio/transcriptions` | 先使用 `response_format=verbose_json` 以拿到逐句时间戳；不支持时退回 `json`。 |
 
+## 单镜「生成预览」与生图
+
+「成片工程」右侧的 **AI 生成预览** 卡片包含画面、提示词和「生成预览」按钮。点击按钮会调用 `POST /api/projects/:id/beats/:beatId/generate-preview`，只更新该镜的 `asset`，不会改文案、配音或时间线：
+
+- **配置了生图模型**（`REPLICA_IMAGE_*`，或启动时提供了 `REPLICA_LLM_*` 作为复用基线）：卡片显示「AI 生图 · 模型名」，请求 `POST {base}/images/generations`，使用当前提示词生成新画面；生成失败会写入 `remix.warnings` 并回退本地演示画面。
+- **没有配置生图模型**：卡片显示「本地演示」，按钮会生成新的本地演示画面，流程不会卡住。此时应用内连接 DeepSeek 等文本模型不会让生图自动可用——DeepSeek 是纯文本模型，生图需要独立的 OpenAI 兼容生图接口。
+- **只改画面**：如果也想更新配音，请用「重新生成本镜」。两者都会把 `remix.updatedAt` 更新，因此需要重新渲染 / 导出预览成片。
+
 ## 复用与关闭
 
 - 生图 / TTS / ASR 的 `BASE_URL`、`API_KEY` **默认复用 LLM 的值**；可分别用 `REPLICA_IMAGE_*`、`REPLICA_TTS_*`、`REPLICA_ASR_*` 覆盖。

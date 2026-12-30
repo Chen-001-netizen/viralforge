@@ -71,7 +71,11 @@ async function main(): Promise<void> {
     await page.waitForTimeout(400);
     await page.screenshot({ path: path.join(outDir, "05-export-modal.png") });
     await page.locator(".export-modal .modal-close").click();
+    await page.waitForTimeout(400);
 
+    // v0.4: AI preview card + player controls overlaid on the stage.
+    await page.locator(".ai-preview-card").screenshot({ path: path.join(outDir, "08-ai-preview.png") });
+    await page.locator(".stage-panel").screenshot({ path: path.join(outDir, "09-player-controls.png") });
   }
   await page.goto(BASE, { waitUntil: "networkidle" });
   await page.locator(".conn-pill").click();

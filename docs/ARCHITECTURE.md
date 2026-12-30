@@ -101,15 +101,16 @@ remix.beats（可编辑工程） ──► PATCH（标题、顺序、文案、�
 | PATCH | `/api/projects/:id` | 标题、`order`、`beats`（文案 / 角色 / 时长 / 动效 / 强调色等） |
 | POST | `/api/projects/:id/analyze` | 拆解失败后重试（未生成成片时） |
 | POST | `/api/projects/:id/remix` | `{ brief, mode: auto\|local\|ai }`，异步启动焕新 |
-| POST | `/api/projects/:id/beats/:beatId/regenerate` | `{ rewriteCopy?, instruction? }`，返回 `jobId` |
-| GET | `/api/jobs/:id` | 单镜重生成任务进度 |
+| POST | `/api/projects/:id/beats/:beatId/regenerate` | `{ rewriteCopy?, instruction? }`，返回 `jobId`；重绘本镜并重配口播 |
+| POST | `/api/projects/:id/beats/:beatId/generate-preview` | 返回 `jobId`；只按当前 `visualPrompt` 重绘本镜画面，不改文案 / 配音 / 时长；未配置生图时生成新的本地演示画面 |
+| GET | `/api/jobs/:id` | 单镜重生成 / 仅画面预览任务进度 |
 | POST | `/api/projects/:id/upload-asset` | `multipart/form-data`：`image` + `beatId`，替换该镜背景 |
 | POST | `/api/projects/:id/render` | 异步渲染预览；进度写入 `project.render` |
 | POST | `/api/projects/:id/export` | 异步打包；进度写入 `project.exportState` |
 | GET | `/api/projects/:id/export/download` | 下载最新 `.zip` |
 | GET | `/media/projects/...` | 只读取 `data/projects/` 下的工程素材（屏蔽 `project.json`、临时文件与脚本；模型密钥、导出包、临时下载等不在挂载范围内） |
 
-长时间任务（拆解、焕新、渲染、导出）为**后台异步执行**，状态落在工程文件里，前端以约 750ms 轮询；单镜重生成使用内存任务表 `jobs`。关闭页面不会中断后台任务。
+长时间任务（拆解、焕新、渲染、导出）为**后台异步执行**，状态落在工程文件里，前端以约 750ms 轮询；单镜重生成 / 仅画面预览使用内存任务表 `jobs`（同一工程同一时刻只允许一个单镜任务）。关闭页面不会中断后台任务。
 
 ## 安全与隐私
 
@@ -122,7 +123,7 @@ remix.beats（可编辑工程） ──► PATCH（标题、顺序、文案、�
 - 项目只有单机单人模型，**没有登录鉴权**；不要把 `HOST` 改为公网地址直接暴露。
 - 应用内模型连接存于 `data/settings.json`（本地明文，POSIX 写入权限 `0600`，位于已忽略的 `data/` 下）；API 只返回密钥掩码，密钥不进入导出包。`PUT /api/settings/models` 会校验提供商与 Base URL 协议，并在保存前请求该 API 做连接测试；Base URL 由本机用户填写，因此该接口不应暴露到公网。
 - 启动时先读取 `.env` 得到基线配置，再用 `data/settings.json` 覆盖 LLM（若文件无效则忽略并告警）。断开连接删除该文件并恢复基线；生图 / TTS / ASR 不随之变化。
-- 只有配置了模型并选择 AI 模式 / 视觉拆解 / ASR 时，才会把关键帧缩略图、脚本文本或音频发送到对应端点。本地模板模式不发起模型请求。
+- 只有配置了模型并选择 AI 模式 / 视觉拆解 / ASR / 点击「生成预览」时，才会把关键帧缩略图、脚本文本、画面提示词或音频发送到对应端点。本地模板模式本身不发起模型请求；未配置生图模型时「生成预览」只在本地生成演示画面。
 - 导出包不复制参考视频、关键帧与参考音轨。
 
 ## 扩展点
@@ -138,7 +139,7 @@ remix.beats（可编辑工程） ──► PATCH（标题、顺序、文案、�
 - `tests/units.test.ts`：角色推断、镜头边界、文本映射、Brief 校验、模板原创性、配音时长回填、SRT、OTIO 结构、文档 / slug。
 - `tests/share.test.ts`：分享文案中提取链接、URL 分类、抖音 `_ROUTER_DATA` 解析容错。
 - `tests/models.test.ts`：提供商预设默认值、图标资源存在、提供商推断 / 视觉能力 / 密钥掩码，以及连接前的本地输入校验（不联网）。
-- `tests/pipeline.test.ts`：在隔离的 `data/test-*` 目录中端到端跑示例，校验 7 镜拆解、无抄袭的本地文案、素材文件、单镜重生成、预览时长与音轨、zip 内容、OTIO 与 Remotion 时间线、参考素材未进入导出包。没有 TTS 的系统会自动走静音路径并断言相应警告。
+- `tests/pipeline.test.ts`：在隔离的 `data/test-*` 目录中端到端跑示例，校验 7 镜拆解、无抄袭的本地文案、素材文件、仅画面预览不改变配音 / 时长、单镜重生成、预览时长与音轨、zip 内容、OTIO 与 Remotion 时间线、参考素材未进入导出包。没有 TTS 的系统会自动走静音路径并断言相应警告。
 
 ## 已知技术债
 

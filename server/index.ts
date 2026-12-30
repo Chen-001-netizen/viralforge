@@ -16,7 +16,7 @@ import {
 import { detectLocalTts, localTtsInfoSync } from "./ttsLocal.ts";
 import { providersPublic } from "./providers.ts";
 import { runAnalysis } from "./analysis.ts";
-import { normalizeBrief, runRegenerateBeat, runRemix } from "./remix.ts";
+import { normalizeBrief, runGeneratePreview, runRegenerateBeat, runRemix } from "./remix.ts";
 import { runRender } from "./render.ts";
 import { getExportZipPath, runExport } from "./export.ts";
 import { createProjectFromFile, createSampleProject } from "./ingest.ts";
@@ -327,13 +327,30 @@ app.post("/api/projects/:id/beats/:beatId/regenerate", async (req, res) => {
   if (project.remix.status !== "done") throw new HttpError(409, "当前没有可编辑的成片");
   const beat = project.remix.beats.find((b) => b.id === String(req.params.beatId));
   if (!beat) throw new HttpError(404, "找不到这个镜头");
-  if (hasRunningJob(project.id, "regenerate")) throw new HttpError(409, "正在重新生成某个镜头，请稍候");
+  if (hasRunningJob(project.id, "regenerate") || hasRunningJob(project.id, "preview")) {
+    throw new HttpError(409, "正在生成某个镜头，请稍候");
+  }
   const rewriteCopy = Boolean(req.body?.rewriteCopy);
   if (rewriteCopy && !config.providers.llm.enabled) throw new HttpError(400, "未配置文本模型（REPLICA_LLM_*），无法改写文案");
   const instruction = cleanText(req.body?.instruction, 300);
   const job = createJob(project.id, "regenerate");
   runJob(job, async (progress) => {
     await runRegenerateBeat(project, beat.id, { rewriteCopy, instruction }, (stage, pct) => progress(stage, pct));
+  });
+  res.status(202).json({ jobId: job.id });
+});
+
+app.post("/api/projects/:id/beats/:beatId/generate-preview", async (req, res) => {
+  const project = await requireProject(String(req.params.id));
+  if (project.remix.status !== "done") throw new HttpError(409, "当前没有可编辑的成片");
+  const beat = project.remix.beats.find((b) => b.id === String(req.params.beatId));
+  if (!beat) throw new HttpError(404, "找不到这个镜头");
+  if (hasRunningJob(project.id, "regenerate") || hasRunningJob(project.id, "preview")) {
+    throw new HttpError(409, "正在生成某个镜头，请稍候");
+  }
+  const job = createJob(project.id, "preview");
+  runJob(job, async (progress) => {
+    await runGeneratePreview(project, beat.id, (stage, pct) => progress(stage, pct));
   });
   res.status(202).json({ jobId: job.id });
 });
