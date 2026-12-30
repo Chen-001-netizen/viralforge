@@ -1,0 +1,11 @@
+node_modules/
+app/dist/
+data/
+.env
+.env.local
+*.log
+.DS_Store
+Thumbs.db
+.vite/
+remotion-out/
+.tmp-ui/

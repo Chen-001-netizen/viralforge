@@ -1,0 +1,246 @@
+# ViralForge · 爆款复刻工坊
+
+**开源 AI 爆款视频复刻工具：一键拆解节奏，重写成你的原创内容，导出可继续编辑的工程。**
+
+[![License: MIT](https://img.shields.io/badge/License-MIT-d8ff4f.svg)](LICENSE)
+[![Node](https://img.shields.io/badge/Node-%E2%89%A522.12-4dd6c1.svg)](package.json)
+[![Remotion render verified](https://img.shields.io/badge/Remotion%20render-verified-ff5c35.svg)](#已验证什么)
+[![PRs welcome](https://img.shields.io/badge/PRs-welcome-8b7cff.svg)](CONTRIBUTING.md)
+[![GitHub](https://img.shields.io/badge/GitHub-Chen--001--netizen%2Fviralforge-181717.svg)](https://github.com/Chen-001-netizen/viralforge)
+
+> **只学结构，不搬内容。** 参考片只用来理解镜头顺序、切点、节奏与叙事角色；导出工程不包含参考视频原片与关键帧。
+
+![ViralForge 首页](docs/screenshots/01-home-hero.png)
+
+| 拆解蓝图 | 成片工程（逐镜精修） |
+| --- | --- |
+| ![拆解蓝图](docs/screenshots/03-blueprint.png) | ![成片工程](docs/screenshots/02-studio-remix.png) |
+
+---
+
+## 为什么做这个
+
+大多数“AI 视频工具”交付的是一条压平的 MP4：标题改不了、节奏动不了、画面换不掉，想微调只能重来。
+
+ViralForge 的交付物是**工程**：
+
+1. **拆开**一条参考视频：镜头切点、时长、音频能量、主色、逐镜角色、口播文案（识别或粘贴）。
+2. **换成你的**：填主题、人群、卖点、语气与行动引导，按原片节奏重写原创脚本与画面提示词，并生成画面 / 配音 / BGM。
+3. **逐镜精修**：在时间线编辑器里改文案、时长、角色、动效、强调色；替换素材；重绘单镜；自动保存。
+4. **导出可编辑工程**：Remotion（React + TSX）工程、OpenTimelineIO 时间线、SRT、脚本、分镜、镜头清单、提示词、素材与压平预览。
+
+它**不是**搬运 / 去水印 / 换脸 / 抄袭工具：不做平台抓取，不绕过访问限制，不输出参考视频原片，也不替你把别人的口播改几个字。
+
+## 核心特性
+
+- **一键拆解**：ffmpeg 镜头切分（可调灵敏度）、关键帧提取、主色板、音频能量、节奏与角色推断；可选接入 ASR 与视觉模型。
+- **两种焕新模式**
+  - `本地模板`：零 API Key、完全离线可用（演示画面 + Windows 系统配音 + 本地合成节拍）。
+  - `AI 生成`：任意 OpenAI 兼容的文本 / 视觉 / 生图 / TTS / ASR 服务；失败自动回退本地能力。
+- **工作室编辑器**：9:16 竖屏预览播放器（带声音）、时间线、逐镜属性面板、自动保存、单镜重生成、上传替换背景、重新渲染预览。
+- **可编辑导出**：Remotion 工程、OTIO 三轨时间线、SRT、Markdown 脚本 / 分镜板、CSV 镜头清单、画面提示词、规范工程 JSON。
+- **本地优先**：视频与工程存在本机 `./data`；只有你主动配置并触发模型调用时，才会把关键帧 / 文案等发送给对应服务。
+- **开源、可插拔**：MIT 许可；模型接入、导出器与模板都是普通 TypeScript 模块，方便替换与扩展。
+
+## 快速开始
+
+环境要求：**Node.js ≥ 22.12**（我们在 Node 24 上验证）、npm 或 pnpm；Windows / macOS / Linux。首次安装需要联网下载依赖（含 ffmpeg 二进制）。
+
+```bash
+git clone https://github.com/Chen-001-netizen/viralforge.git
+cd viralforge
+
+# 用 npm
+npm install
+npm run dev            # 前端 http://127.0.0.1:5173 · API http://127.0.0.1:8787
+
+# 或 pnpm（推荐）
+pnpm install
+pnpm dev
+```
+
+如果 pnpm 拦截了安装脚本（`esbuild` / `ffmpeg-static`），允许后重装：
+
+```bash
+pnpm approve-builds --all
+pnpm rebuild esbuild ffmpeg-static
+```
+
+生产模式（单端口托管构建后的前端与 API）：
+
+```bash
+npm run build
+npm start              # http://127.0.0.1:8787
+```
+
+不配置任何模型也能跑完整条流程：打开首页 → 点 **用示例视频试试** → 在焕新弹窗里点 **生成我的版本** → 逐镜编辑 → 渲染预览 → 导出工程。  
+也可以直接跑命令行演示（约 20 秒，生成一个示例工程与工程包）：
+
+```bash
+pnpm demo              # 或 npx tsx scripts/demo.ts
+```
+
+仓库里另外附了一份已经导出好的示例工程包：[`examples/viralforge-demo-export.zip`](examples/viralforge-demo-export.zip)（约 24MB，由 `pnpm demo` 生成）。解压后进入 `remotion/` 即可体验可编辑工程。
+
+> 中文字体：Windows 会自动使用微软雅黑 / Bahnschrift；Linux / macOS 若 Canvas 或 Remotion 渲染中文出现方框，请安装 Noto Sans CJK / 思源黑体。  
+> 本地系统配音仅支持 Windows（SAPI，内置中文语音如 Microsoft Huihui）。其他系统可在 `.env` 配置模型 TTS，或保持静音并在工程里补配音。
+
+## 使用流程
+
+1. **放入参考视频**：拖拽上传（MP4 / MOV / WebM / MKV）、粘贴视频直链，或使用内置原创示例。上传时需确认你拥有或已获授权使用该素材。
+   - 可选：在右侧粘贴参考文案（口播 / 字幕）。没有配置 ASR 也能把文案对齐到镜头。
+   - 视频直链必须是可直接访问的媒体文件；抖音 / B站 / 小红书等页面链接请先用你信任的工具下载后上传（本工具不做平台抓取）。
+2. **等待拆解**：读取元数据 → 切分镜头 → 提取关键帧与主色 → 分析节奏与音频能量 → 识别口播文案（或读取你粘贴的）→ 可选视觉模型理解画面 → 生成蓝图。
+3. **查看拆解蓝图**：结构摘要、钩子与节奏洞察、风格标签、主色板、逐镜关键帧与原文案、节奏曲线（点击柱子定位原片）。
+4. **焕新设置**：填写主题 / 产品、目标人群、核心卖点（每行一个）、语气、结尾行动引导；选择「本地模板」或「AI 生成」。
+5. **逐镜精修**：在「成片工程」里选中任意节拍——
+   - 改角色、时长（后续镜头自动顺延）、大字标题、副标题、口播文案、镜头运动、强调色、画面提示词、导演说明；
+   - 上传图片替换背景；
+   - 「重新生成本镜」按当前文案重绘背景并重配口播；配置了文本模型后支持「AI 改写」；
+   - 修改自动保存。**修改口播文案后配音不会自动更新**，面板会提示你点「重新生成本镜」。
+6. **渲染预览**：生成 H.264 / AAC 的压平预览 MP4；编辑后按钮会变为「更新预览」。
+7. **导出工程**：打包完成后自动下载 zip；详见下一节。
+
+## 导出包里有什么
+
+```text
+viralforge-<slug>/
+├─ README.md                 包内使用说明与权利提示
+├─ preview.mp4               当前版本压平预览（H.264 / AAC）
+├─ cover.png                 首镜封面帧
+├─ project.json              ViralForge 规范工程（可回到工作台继续编辑）
+├─ timeline.otio             OpenTimelineIO：画面 / 口播 / BGM 三轨
+├─ captions.srt              口播字幕（按文案自动切句）
+├─ script.md                 脚本 + 分镜表 + 发布文案
+├─ storyboard.md             带背景图的分镜板
+├─ shotlist.csv              镜头清单（Excel 可直接打开）
+├─ prompts.md                逐镜画面提示词
+├─ assets/
+│  ├─ beat_01_bg.png         无字背景素材（本地演示 / AI 生图 / 你上传的）
+│  ├─ beat_01_voice.wav      口播（若成功生成；模型 TTS 时为 .mp3）
+│  ├─ beat_01.mp4            无字分镜片段（无字、无转场，给剪辑软件用）
+│  └─ bgm.mp3                本地合成节拍（占位 BGM，可替换）
+└─ remotion/
+   ├─ package.json / tsconfig.json / EDITING.md
+   ├─ src/index.ts · Root.tsx · timeline.ts · Replica.tsx
+   └─ public/assets/          Remotion 工程引用的素材副本
+```
+
+**编辑 Remotion 工程（推荐）**
+
+```bash
+cd viralforge-<slug>/remotion
+npm install
+npm run studio      # 逐帧预览、实时修改
+npm run render      # 输出 out/replica.mp4
+```
+
+- 改文案 / 时长 / 动效 / 颜色：编辑 `src/timeline.ts`；改排版与样式：编辑 `src/Replica.tsx`。
+- 换素材：替换 `public/assets/` 下同名文件，或改时间线里的路径。
+- 配音不会随文案自动更新；替换对应音频，或回工作台重新生成后再次导出。
+- 模板固定测试过的 Remotion 版本 `4.0.552`（React 18）。Remotion 有独立的许可条款，商业使用前请阅读其许可；它不属于本仓库 MIT 许可的覆盖范围。
+
+**导入剪辑软件**：`timeline.otio` 包含三条轨道（画面 / 口播 / BGM）。`assets/beat_XX.mp4` 是每镜一个的无字片段，标题、字幕与动效不烘焙在里面——请在剪辑软件里用 `captions.srt` 和你偏好的字体重建字幕样式，或直接用 Remotion 工程。不同 NLE 与版本对 OTIO 的支持程度不同，导入后请检查素材链接。
+
+**关于权利**：工程包**不包含参考视频原片与参考关键帧**。本地合成 BGM 仅为占位音轨，公开或商用前建议替换为已授权音乐。使用了第三方模型时，生成内容同时受对应模型服务条款约束。
+
+## 模型配置（完全可选）
+
+把配置写到项目根目录 `.env`（可从 `.env.example` 复制），然后重启服务。密钥只在本机使用，不会写进导出包。
+
+| 能力 | 变量 | 默认 / 说明 |
+| --- | --- | --- |
+| 文本 / 视觉 | `REPLICA_LLM_BASE_URL`、`REPLICA_LLM_API_KEY`、`REPLICA_LLM_MODEL` | OpenAI 兼容的 `/chat/completions`。默认 `https://api.openai.com/v1`、`gpt-4o-mini`。视觉拆解需要多模态模型。 |
+| 生图 | `REPLICA_IMAGE_BASE_URL`、`REPLICA_IMAGE_API_KEY`、`REPLICA_IMAGE_MODEL`、`REPLICA_IMAGE_SIZE` | 默认复用 LLM 地址与密钥，模型 `gpt-image-1`，尺寸 `1024x1536`。设 `REPLICA_IMAGE_MODEL=off` 可显式关闭。 |
+| 配音 TTS | `REPLICA_TTS_BASE_URL`、`REPLICA_TTS_API_KEY`、`REPLICA_TTS_MODEL`、`REPLICA_TTS_VOICE` | 默认复用 LLM 地址与密钥，`tts-1` / `alloy`。失败或关闭时尝试 Windows 系统语音。 |
+| 语音识别 ASR | `REPLICA_ASR_BASE_URL`、`REPLICA_ASR_API_KEY`、`REPLICA_ASR_MODEL` | 默认 `whisper-1`。`response_format=verbose_json` 不兼容时自动退回 `json`。 |
+| 本地能力 | `REPLICA_LOCAL_TTS=auto\|on\|off`、`REPLICA_LOCAL_TTS_RATE`、`REPLICA_LOCAL_BGM=on\|off`、`REPLICA_BGM_VOLUME` | 系统语音（Windows）与本地合成 BGM，均无需密钥。 |
+| 拆解参数 | `REPLICA_SCENE_THRESHOLD`、`REPLICA_MAX_BEATS`、`REPLICA_MIN_SHOT_SEC` | 默认 `0.1`、`10`、`0.8`。画面切换检测较敏感；动作 / 运镜很多的素材可把阈值提高到 `0.2~0.3`。 |
+| 服务 | `PORT`、`HOST`、`REPLICA_DATA_DIR`、`REPLICA_MAX_UPLOAD_MB` | 默认 `8787`、`127.0.0.1`、`./data`、`200`。 |
+
+细节（包括只支持文本的网关如何回退、本地网关示例）见 [docs/PROVIDERS.md](docs/PROVIDERS.md)。
+
+## 已验证什么
+
+这个仓库在发布前实际跑过以下验证（2026-12）：
+
+- **单元测试 + 端到端管线测试**：`pnpm test` 全部通过。管线测试在约 22 秒内完成“示例视频 → 拆解 7 镜 → 本地焕新 → 单镜重生成 → 预览渲染 → 工程导出 zip”，并检查 zip 内文件与 OTIO 结构。
+- **导出的 Remotion 工程可安装、可类型检查、可渲染**：解压导出的工程后 `pnpm install`、`pnpm exec tsc --noEmit` 通过；用 Remotion `4.0.552` + 本机 Chrome 执行 `remotion render`，产出 `out/replica.mp4`（27.819s、6.8MB）。渲染帧见下：
+
+  ![Remotion 渲染帧](docs/screenshots/remotion-render-frame.png)
+
+- **OTIO 时间线可被读取**：生成的 `timeline.otio` 被 OpenTimelineIO Python `0.18.1` 成功加载，3 条轨道、总时长 834 帧 @30fps（27.8s），与预览一致。
+- **浏览器完整流程**：用 Playwright + 本机 Chrome 实际点击跑通 `示例 → 拆解 → 焕新弹窗 → 本地生成 → 改标题 → 改时长并验证自动顺延 → 播放 / 暂停 → 重新生成本镜 → 渲染预览 → 导出并下载 zip`，全过程无控制台错误。截图在 [docs/screenshots](docs/screenshots)。
+- **未用真实密钥实测模型路径**：OpenAI 兼容的 LLM / 生图 / TTS / ASR 适配器按接口规范实现，具备错误回退，但本仓库的验证环境没有 API Key，因此没有对真实厂商端点做联网实测。欢迎在 issue 里反馈具体网关的兼容性。
+- **未在具体剪辑软件内实测 OTIO 导入**：只验证了 OTIO 核心库读取。不同 NLE 对 OTIO 的导入支持与限制请以实际软件为准。
+
+## 架构一览
+
+```mermaid
+flowchart LR
+  A[参考视频 / 直链] --> B[ingest<br/>ffprobe + 封面]
+  B --> C[analysis<br/>镜头切分 · 关键帧 · 主色 · 能量 · 口播 · 视觉]
+  C --> D[(复刻蓝图<br/>reference beats)]
+  E[你的 Brief] --> F[remix<br/>本地模板 / AI 文案 · 画面 · 配音 · BGM]
+  D --> F
+  F --> G[(工程 project.json<br/>remix beats + assets)]
+  G --> H[render<br/>Canvas 预览帧 + ffmpeg 合成 MP4]
+  G --> I[export<br/>Remotion · OTIO · SRT · MD · CSV · zip]
+```
+
+- **后端**：Node + Express + TypeScript（tsx），`server/`。
+- **前端**：React 19 + Vite，`app/`；纯 CSS 设计系统，无 UI 框架。
+- **媒体**：`ffmpeg-static` / `ffprobe-static`、`@napi-rs/canvas`、原生 TTS（SAPI）与一个无依赖的本地节拍合成器。
+- **存储**：`data/projects/<id>/project.json` + 素材；`data/exports/<id>/*.zip`。
+- **共享模型**：`shared/types.ts`、`shared/meta.ts`。
+
+更详细的数据流、模块表、API 与扩展点见 [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md)；工程 JSON 字段说明见 [docs/PROJECT_FORMAT.md](docs/PROJECT_FORMAT.md)。
+
+### 常用命令
+
+| 命令 | 作用 |
+| --- | --- |
+| `pnpm dev` | 同时启动 API（热重载）与 Vite 前端（5173，代理 `/api`、`/media`） |
+| `pnpm build` / `pnpm start` | 构建前端；在 8787 单端口运行生产版 |
+| `pnpm typecheck` | 服务端 + 前端 TypeScript 检查 |
+| `pnpm test` | 单元测试 + 完整管线测试 |
+| `pnpm demo` | 命令行端到端示例，生成工程与 zip |
+| `pnpm sample` | 重新生成内置示例视频与封面（原创合成素材） |
+| `pnpm ui:shots` / `pnpm ui:e2e` | 对运行中的服务做截图巡检 / 完整浏览器 E2E（需要本机 Chrome，可选装 Playwright 浏览器） |
+
+## 已知限制与路线图
+
+这是一个可以完整跑通的 **v0.1 MVP**，有意的取舍：
+
+- 不支持抓取平台页面链接；只接收上传文件或视频直链。
+- 画面以“每镜一张图 + 缓推 / 缓拉 / 横摇动效”为主；没有视频生成模型、转场库、复杂特效、口型同步或换脸。
+- 本地拆解是启发式的：镜头角色来自位置与叙事顺序，画面语义与屏显文字需要视觉模型才能解析；没有 OCR。
+- 文案模板针对中文短视频优化，英文等语言建议使用 AI 模式（本地模板仍会生成中文提示）。
+- 本地 BGM 是代码合成的占位节拍，不是可商用的音乐库。
+- 前端以桌面浏览器为主；移动端可浏览，但未针对触屏精修。
+- 没有内置多用户 / 权限 / 云端存储；设计为单机本地工作室。
+
+路线图：
+
+- [ ] 剪映 / CapCut 草稿、FCPXML / Premiere 预设导出
+- [ ] 接入更多视频生成 / 音乐生成提供商（可插拔 provider 接口）
+- [ ] OCR 提取参考片屏显字幕；更好的镜头检测（直方图 + 人脸 / 主体感知）
+- [ ] 转场、贴纸、逐字字幕动画与模板系统
+- [ ] 工程 zip 重新导入（目前 `project.json` 可在本机工作台继续打开）
+- [ ] 批量项目、A/B 多版本、团队协作与审阅
+- [ ] Docker 一键部署、模型供应商兼容性测试矩阵
+
+## 权利、伦理与合规
+
+- 只处理你拥有或已获授权使用的素材。上传前必须勾选授权确认；工具也会在导出包中刻意排除参考视频与关键帧。
+- **结构可以学习，表达必须原创**。不要用本工具复制他人受版权保护的画面、口播、音乐或声音；不要冒充他人、制造虚假信息、规避水印或平台访问控制。
+- 接入第三方模型时，请遵守该模型的服务条款与内容政策。公开传播 AI 生成内容前，请遵守所在地区关于 AI 生成合成内容标识、广告与平台规则的适用要求。
+- 本地合成 BGM 仅作为占位音轨；正式发布前请替换为已获授权的音乐。Remotion 等第三方依赖遵循各自许可。
+
+## 贡献
+
+欢迎 issue、provider 适配、导出器与模板贡献。先读 [CONTRIBUTING.md](CONTRIBUTING.md)；提交前请跑 `pnpm typecheck && pnpm test && pnpm build`。所有贡献默认以 MIT 许可发布；请勿提交受版权保护的视频素材、密钥或侵权样本。
+
+## License
+
+[MIT](LICENSE) © 2026 ViralForge contributors

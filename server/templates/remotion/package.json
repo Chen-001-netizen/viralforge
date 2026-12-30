@@ -1,0 +1,22 @@
+{
+  "name": "viralforge-replica",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Editable Remotion project exported by ViralForge",
+  "scripts": {
+    "studio": "remotion studio src/index.ts",
+    "render": "remotion render src/index.ts Replica out/replica.mp4",
+    "still": "remotion still src/index.ts Replica out/cover.png --frame=30",
+    "upgrade": "remotion upgrade"
+  },
+  "dependencies": {
+    "@remotion/cli": "4.0.552",
+    "react": "^18.3.1",
+    "react-dom": "^18.3.1",
+    "remotion": "4.0.552"
+  },
+  "devDependencies": {
+    "@types/react": "^18.3.12",
+    "typescript": "^5.6.3"
+  }
+}

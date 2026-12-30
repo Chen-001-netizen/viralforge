@@ -1,0 +1,82 @@
+/**
+ * UI smoke test + screenshots against a running server.
+ * Usage: tsx scripts/ui-shot.ts [--flow]
+ */
+import fs from "node:fs/promises";
+import fsSync from "node:fs";
+import path from "node:path";
+import { chromium } from "playwright-core";
+
+const BASE = process.env.VF_URL ?? "http://127.0.0.1:8787";
+const outDir = path.resolve(process.cwd(), "docs/screenshots");
+const chromePath =
+  process.env.VF_CHROME ??
+  (["C:/Program Files/Google/Chrome/Application/chrome.exe", "C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe"].find((p) => {
+    return fsSync.existsSync(p);
+  }) as string);
+
+async function main(): Promise<void> {
+  await fs.mkdir(outDir, { recursive: true });
+  const browser = await chromium.launch({ executablePath: chromePath, headless: true });
+  const context = await browser.newContext({ viewport: { width: 1440, height: 960 }, deviceScaleFactor: 1, locale: "zh-CN" });
+  const page = await context.newPage();
+  const errors: string[] = [];
+  page.on("pageerror", (e) => errors.push(`pageerror: ${e.message}`));
+  page.on("console", (msg) => {
+    if (msg.type() === "error") errors.push(`console: ${msg.text()}`);
+  });
+
+  await page.goto(BASE, { waitUntil: "networkidle" });
+  await page.waitForTimeout(900);
+  await page.screenshot({ path: path.join(outDir, "01-home-hero.png") });
+  await page.screenshot({ path: path.join(outDir, "01-home-full.png"), fullPage: true });
+  console.log("home title:", await page.title());
+  console.log("home h1:", (await page.locator("h1").innerText()).replace(/\n/g, " / "));
+
+  // Open the most recent finished project from the recent list
+  const recent = page.locator(".recent-card").first();
+  if ((await recent.count()) > 0) {
+    await recent.click();
+    await page.waitForSelector(".workspace", { timeout: 15000 });
+    await page.waitForTimeout(1200);
+    await page.screenshot({ path: path.join(outDir, "02-studio-remix.png") });
+    console.log("workspace title:", await page.locator(".title-input").inputValue());
+
+    // Blueprint tab
+    await page.getByRole("button", { name: "拆解蓝图" }).click();
+    await page.waitForSelector(".blueprint");
+    await page.waitForTimeout(900);
+    await page.screenshot({ path: path.join(outDir, "03-blueprint.png") });
+    await page.screenshot({ path: path.join(outDir, "03-blueprint-full.png"), fullPage: true });
+    console.log("blueprint cards:", await page.locator(".ref-card").count());
+
+    // Back to remix
+    await page.getByRole("button", { name: "成片工程", exact: true }).click();
+    await page.waitForSelector(".workspace");
+    await page.waitForTimeout(600);
+
+    // Select beat 3 and open export modal
+    await page.locator(".beat-item").nth(2).click();
+    await page.waitForTimeout(400);
+    await page.screenshot({ path: path.join(outDir, "04-studio-beat3.png") });
+    await page.getByRole("button", { name: /导出工程/ }).click();
+    await page.waitForSelector(".export-modal");
+    await page.waitForTimeout(400);
+    await page.screenshot({ path: path.join(outDir, "05-export-modal.png") });
+    await page.locator(".export-modal .modal-close").click();
+
+    // Provider modal
+    await page.locator(".conn-pill").count();
+  }
+  await page.goto(BASE, { waitUntil: "networkidle" });
+  await page.getByRole("button", { name: "模型配置" }).first().click();
+  await page.waitForSelector(".provider-modal");
+  await page.waitForTimeout(300);
+  await page.screenshot({ path: path.join(outDir, "06-provider-modal.png") });
+  await page.locator(".provider-modal .modal-close").click();
+
+  console.log(errors.length ? `ERRORS:\n${errors.join("\n")}` : "no console errors");
+  await browser.close();
+}
+
+await main();

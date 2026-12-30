@@ -1,0 +1,86 @@
+{
+  "title": "3 个动作，让播放量翻倍",
+  "durationSec": 27,
+  "width": 720,
+  "height": 1280,
+  "fps": 30,
+  "beats": [
+    {
+      "index": 0,
+      "role": "hook",
+      "startSec": 0,
+      "endSec": 2.5,
+      "durationSec": 2.5,
+      "headline": "播放量上不去？",
+      "subtitle": "先检查这 3 秒",
+      "narration": "播放量上不去？",
+      "voiceDurationSec": 2.05
+    },
+    {
+      "index": 1,
+      "role": "problem",
+      "startSec": 2.5,
+      "endSec": 7,
+      "durationSec": 4.5,
+      "headline": "不是内容不好\n是前 3 秒没抓住人",
+      "subtitle": "用户划走，只需要 0.5 秒",
+      "narration": "不是内容不好，是前3秒没抓住人。",
+      "voiceDurationSec": 4.054
+    },
+    {
+      "index": 2,
+      "role": "point",
+      "startSec": 7,
+      "endSec": 11.1,
+      "durationSec": 4.1,
+      "headline": "先抛结果\n再讲过程",
+      "subtitle": "关键 1 / 3",
+      "narration": "第一，先抛结果，再讲过程。",
+      "voiceDurationSec": 3.667
+    },
+    {
+      "index": 3,
+      "role": "point",
+      "startSec": 11.1,
+      "endSec": 15.1,
+      "durationSec": 4,
+      "headline": "每 2 秒\n换一个画面",
+      "subtitle": "关键 2 / 3",
+      "narration": "第二，每两秒，换一个画面。",
+      "voiceDurationSec": 3.618
+    },
+    {
+      "index": 4,
+      "role": "twist",
+      "startSec": 15.1,
+      "endSec": 19.4,
+      "durationSec": 4.3,
+      "headline": "真正拉开差距的\n是结尾这一钩",
+      "subtitle": "多数人忽略了",
+      "narration": "但真正拉开差距的，是结尾这一钩。",
+      "voiceDurationSec": 3.842
+    },
+    {
+      "index": 5,
+      "role": "proof",
+      "startSec": 19.4,
+      "endSec": 23.1,
+      "durationSec": 3.7,
+      "headline": "节奏对了\n完播率直接翻倍",
+      "subtitle": "同样的内容，更好的结构",
+      "narration": "节奏对了，完播率直接翻倍。",
+      "voiceDurationSec": 3.276
+    },
+    {
+      "index": 6,
+      "role": "cta",
+      "startSec": 23.1,
+      "endSec": 27,
+      "durationSec": 3.9,
+      "headline": "关注我\n拆解更多爆款",
+      "subtitle": "下一条，拆解你的对标账号",
+      "narration": "关注我，带你拆解更多爆款。",
+      "voiceDurationSec": 3.443
+    }
+  ]
+}

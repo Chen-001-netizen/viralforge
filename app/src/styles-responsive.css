@@ -1,0 +1,370 @@
+/* ==========================================================================
+   Responsive adjustments
+   ========================================================================== */
+
+@media (max-width: 1380px) {
+  .stage-side {
+    display: none;
+  }
+  .studio-chips {
+    display: none;
+  }
+}
+
+@media (max-width: 1220px) {
+  .workspace {
+    grid-template-columns: 216px minmax(0, 1fr) 316px;
+  }
+  .bp-grid {
+    grid-template-columns: minmax(0, 1fr) 280px;
+  }
+  .art-float-b {
+    display: none;
+  }
+}
+
+@media (max-width: 1200px) {
+  .header-hide-sm {
+    display: none;
+  }
+}
+
+@media (max-width: 1060px) {
+  .home {
+    padding: 0 22px;
+  }
+  .nav-links {
+    display: none;
+  }
+  .hero {
+    grid-template-columns: 1fr;
+    gap: 20px;
+    padding-top: 30px;
+    min-height: 0;
+  }
+  .hero-art {
+    height: 500px;
+    max-width: 620px;
+    width: 100%;
+    margin: 0 auto;
+  }
+  .ingest-panel {
+    grid-template-columns: 1fr;
+  }
+  .ingest-side {
+    border-left: 0;
+    border-top: 1px solid var(--line);
+  }
+  .steps-grid {
+    grid-template-columns: 1fr;
+  }
+  .step-card {
+    min-height: 0;
+  }
+  .exports-panel {
+    grid-template-columns: 1fr;
+  }
+  .filetree-card {
+    border-left: 0;
+    border-top: 1px solid var(--line);
+  }
+  .bp-hero {
+    grid-template-columns: 1fr;
+    gap: 24px;
+  }
+  .bp-video-col {
+    order: -1;
+  }
+  .bp-video-wrap.portrait {
+    height: min(420px, 56vh);
+  }
+  .bp-grid {
+    grid-template-columns: 1fr;
+  }
+  .bp-aside {
+    position: static;
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+  }
+  .bp-aside .bp-side-card:first-child {
+    grid-column: span 1;
+  }
+  .analysis-panel {
+    grid-template-columns: 1fr;
+  }
+  .analysis-right {
+    border-left: 0;
+    border-top: 1px solid var(--line);
+  }
+  .analysis-current {
+    margin-top: 0;
+  }
+  .workspace {
+    grid-template-columns: 200px minmax(0, 1fr);
+    overflow-y: auto;
+  }
+  .inspector-panel {
+    grid-column: 1 / -1;
+    max-height: 560px;
+  }
+  .stage-panel {
+    min-height: 470px;
+  }
+  .studio {
+    height: auto;
+    min-height: 100vh;
+    overflow: visible;
+  }
+  .studio-main {
+    min-height: 0;
+  }
+  .workspace {
+    flex: none;
+    min-height: 0;
+    height: auto;
+  }
+  .center-col {
+    min-height: 0;
+  }
+  .blueprint-scroll {
+    overflow: visible;
+  }
+}
+
+@media (max-width: 820px) {
+  .studio-header {
+    height: auto;
+    min-height: 60px;
+    flex-wrap: wrap;
+    padding: 10px 14px;
+    gap: 8px;
+  }
+  .studio-left {
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+  .studio-right {
+    flex-wrap: wrap;
+    width: 100%;
+    justify-content: flex-end;
+  }
+  .title-input {
+    width: clamp(120px, 38vw, 240px);
+  }
+  .workspace {
+    grid-template-columns: 1fr;
+    padding: 10px;
+  }
+  .beats-panel {
+    max-height: 220px;
+  }
+  .inspector-panel {
+    grid-column: auto;
+    max-height: none;
+  }
+  .inspector-scroll {
+    overflow: visible;
+  }
+  .stage-panel {
+    height: 560px;
+    flex: none;
+  }
+  .export-contents {
+    grid-template-columns: 1fr;
+  }
+  .form-grid {
+    grid-template-columns: 1fr;
+  }
+  .span-2 {
+    grid-column: span 1;
+  }
+  .mode-cards {
+    grid-template-columns: 1fr;
+  }
+  .bp-note-grid {
+    grid-template-columns: 1fr;
+  }
+  .bp-aside {
+    grid-template-columns: 1fr;
+  }
+  .bp-bottom-cta {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+}
+
+@media (max-width: 680px) {
+  .home {
+    padding: 0 16px;
+  }
+  .home-nav {
+    height: 68px;
+    gap: 12px;
+  }
+  .brand-sub {
+    display: none;
+  }
+  .conn-pill {
+    max-width: 160px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    display: block;
+    padding: 7px 10px;
+  }
+  .conn-pill .conn-dot {
+    display: inline-block;
+    margin-right: 5px;
+  }
+  .nav-github {
+    display: none;
+  }
+  .hero {
+    padding-top: 18px;
+  }
+  .hero-title {
+    font-size: 40px;
+    margin-top: 16px;
+  }
+  .hero-lead {
+    font-size: 14px;
+  }
+  .hero-art {
+    height: 470px;
+    transform: scale(0.88);
+    transform-origin: top center;
+    margin-bottom: -40px;
+  }
+  .art-float,
+  .art-connector {
+    display: none;
+  }
+  .art-ref {
+    width: 170px;
+    left: 0;
+  }
+  .art-blueprint {
+    width: 248px;
+    right: 0;
+    padding: 13px;
+  }
+  .art-code {
+    width: 300px;
+    left: 2%;
+    font-size: 10px;
+  }
+  .art-code pre {
+    font-size: 10px;
+  }
+  .ingest-main {
+    padding: 20px 16px;
+  }
+  .ingest-side {
+    padding: 20px 16px;
+  }
+  .section {
+    padding-top: 42px;
+  }
+  .section-head {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 12px;
+  }
+  .exports-copy {
+    padding: 24px 18px;
+  }
+  .filetree-card {
+    padding: 20px 16px;
+  }
+  .format-grid {
+    grid-template-columns: 1fr;
+  }
+  .modal-backdrop {
+    padding: 12px;
+    align-items: flex-end;
+  }
+  .modal-panel {
+    padding: 22px 18px 18px;
+    border-radius: 20px;
+    max-height: calc(100vh - 24px);
+  }
+  .modal-title {
+    font-size: 21px;
+  }
+  .modal-foot-right {
+    width: 100%;
+    justify-content: stretch;
+  }
+  .modal-foot-right .btn {
+    flex: 1;
+  }
+  .analysis-view {
+    padding: 12px;
+  }
+  .analysis-left,
+  .analysis-right {
+    padding: 24px 20px;
+  }
+  .bp-aside {
+    grid-template-columns: 1fr;
+  }
+  .blueprint {
+    padding: 22px 16px 50px;
+  }
+  .bp-title {
+    font-size: 34px;
+  }
+  .rhythm-chart {
+    height: 160px;
+    padding: 12px 10px 10px;
+    gap: 4px;
+  }
+  .ref-card {
+    gap: 10px;
+    padding: 10px;
+  }
+  .ref-thumb {
+    width: 68px;
+  }
+  .transport {
+    gap: 9px;
+    padding: 8px 10px;
+  }
+  .transport-time {
+    min-width: 0;
+    font-size: 10px;
+  }
+  .transport-time span {
+    display: none;
+  }
+  .studio-banner {
+    padding: 8px 12px;
+    flex-wrap: wrap;
+  }
+  .studio-banner span {
+    flex: 1;
+    min-width: 180px;
+  }
+  .stage-panel {
+    height: 480px;
+  }
+  .regen-actions {
+    grid-template-columns: 1fr;
+  }
+  .export-formats {
+    justify-content: flex-start;
+  }
+  .export-success {
+    align-items: flex-start;
+    text-align: left;
+  }
+  .export-success-actions {
+    justify-content: flex-start;
+  }
+  .export-progress {
+    grid-template-columns: 1fr;
+  }
+  .toast {
+    bottom: 14px;
+  }
+}
