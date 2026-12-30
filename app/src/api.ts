@@ -53,10 +53,15 @@ export const api = {
   },
   createSample: (opts: { title?: string; referenceText?: string } = {}) =>
     request<CreateProjectResponse>("/api/projects/sample", jsonInit("POST", opts)),
-  createFromUrl: (payload: { url: string; title?: string; referenceText?: string; rights: boolean }) =>
+  createFromUrl: (payload: { shareText?: string; url?: string; title?: string; referenceText?: string; rights: boolean }) =>
     request<CreateProjectResponse>(
       "/api/projects/from-url",
-      jsonInit("POST", { ...payload, rightsAcknowledgement: payload.rights }),
+      jsonInit("POST", {
+        shareText: payload.shareText ?? payload.url ?? "",
+        title: payload.title,
+        referenceText: payload.referenceText,
+        rightsAcknowledgement: payload.rights,
+      }),
     ),
   analyze: (id: string) => request<{ ok: boolean }>(`/api/projects/${encodeURIComponent(id)}/analyze`, jsonInit("POST", {})),
   deleteProject: (id: string) => request<{ ok: boolean }>(`/api/projects/${encodeURIComponent(id)}`, { method: "DELETE" }),

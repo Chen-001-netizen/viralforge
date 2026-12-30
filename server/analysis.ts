@@ -339,6 +339,11 @@ export async function runAnalysis(project: Project, onProgress?: ProgressFn): Pr
     });
     const avg = duration / Math.max(1, beats.length);
     const pacing: "slow" | "medium" | "fast" = avg <= 2.0 ? "fast" : avg <= 3.4 ? "medium" : "slow";
+    if (duration > 15 * 60) {
+      a.warnings.push(
+        `参考视频约 ${Math.round(duration / 60)} 分钟，属于长视频：当前版本面向短视频，会按最多 ${beats.length} 个节拍拆解；后续生成、渲染预览和导出会明显更慢。`,
+      );
+    }
 
     // 4) Transcript
     await setProgress("识别口播文案", 68);

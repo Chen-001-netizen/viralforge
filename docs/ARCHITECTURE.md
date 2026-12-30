@@ -10,12 +10,15 @@
 ## 目录结构
 
 ```text
-shared/               前后端共享类型与常量（项目 schema、角色、步骤、格式化）
+shared/               前后端共享类型、常量与链接识别（项目 schema、角色、步骤、links.ts）
 server/
   index.ts            Express 路由与静态资源
   config.ts           环境变量与能力开关
   store.ts            工程 JSON 持久化（原子写入）、ID 校验
   ingest.ts           上传 / 示例 / 直链下载 → 创建工程（含 SSRF 防护）
+  share.ts            分享文案 → 提取链接 → 直链 / 抖音 / 通用平台解析
+  douyin.ts           内置抖音公开分享页解析（_ROUTER_DATA，无水印移除）
+  ytdlp.ts            yt-dlp 定位 / 懒下载 / 通用平台下载与元数据
   analysis.ts         参考视频拆解：切点 → 边界 → 关键帧/主色 → 能量 → 文案 → 视觉模型
   remix.ts            脚本生成（本地模板 / AI）、画面、配音、BGM、单镜重生成
   render.ts           压平预览 MP4、无字分镜片段
@@ -88,7 +91,7 @@ remix.beats（可编辑工程） ──► PATCH（标题、顺序、文案、�
 | GET | `/api/projects` | 工程摘要列表 |
 | POST | `/api/projects` | `multipart/form-data`：`video`、`title`、`referenceText`、`rights` |
 | POST | `/api/projects/sample` | 使用内置示例创建工程并开始拆解 |
-| POST | `/api/projects/from-url` | 下载视频直链后创建工程（带私网地址拦截） |
+| POST | `/api/projects/from-url` | 接收 `shareText`（整段分享文案）或 `url`：提取链接，直链下载 / 抖音内置解析 / yt-dlp 通用解析，然后创建工程 |
 | GET / DELETE | `/api/projects/:id` | 读取 / 删除工程 |
 | PATCH | `/api/projects/:id` | 标题、`order`、`beats`（文案 / 角色 / 时长 / 动效 / 强调色等） |
 | POST | `/api/projects/:id/analyze` | 拆解失败后重试（未生成成片时） |
@@ -106,7 +109,9 @@ remix.beats（可编辑工程） ──► PATCH（标题、顺序、文案、�
 ## 安全与隐私
 
 - 数据默认只写入 `REPLICA_DATA_DIR`（`./data`）；`HOST` 默认 `127.0.0.1`，不会主动暴露到局域网。
-- 直链下载只允许 http/https，逐跳校验重定向目标，解析 DNS 后拒绝私网 / 回环 / 链路本地地址，限制大小与超时；不抓取平台页面。
+- 直链下载只允许 http/https，逐跳校验重定向目标，解析 DNS 后拒绝私网 / 回环 / 链路本地地址，限制大小与超时。
+- 分享链接解析同样先做私网地址拦截。抖音解析只访问公开分享页并下载页面中提供的视频地址（保留水印）；页面与接口 URL 仅来自用户粘贴的链接和分享页自身数据。通用平台交由 yt-dlp 处理，其行为与站点覆盖范围随 yt-dlp 版本变化。
+- 通用平台首次使用会把 yt-dlp 官方 Release 的可执行文件下载到 `data/bin/` 并执行；可用 `REPLICA_YTDLP_PATH` 指定本地文件、`REPLICA_YTDLP_AUTO_DOWNLOAD=off` 禁止自动下载。
 - `PATCH` 与上传均校验字段白名单与长度；文件路径解析限制在工程目录内；不会在 `media` 下暴露工程 JSON 与临时文件。
 - 项目只有单机单人模型，**没有登录鉴权**；不要把 `HOST` 改为公网地址直接暴露。
 - 只有配置了模型并选择 AI 模式 / 视觉拆解 / ASR 时，才会把关键帧缩略图、脚本文本或音频发送到对应端点。本地模板模式不发起模型请求。

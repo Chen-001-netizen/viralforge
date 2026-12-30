@@ -19,7 +19,8 @@ import { runAnalysis } from "./analysis.ts";
 import { normalizeBrief, runRegenerateBeat, runRemix } from "./remix.ts";
 import { runRender } from "./render.ts";
 import { getExportZipPath, runExport } from "./export.ts";
-import { createProjectFromFile, createSampleProject, downloadVideoToTemp } from "./ingest.ts";
+import { createProjectFromFile, createSampleProject } from "./ingest.ts";
+import { importSharedLink } from "./share.ts";
 import { createJob, getJob, hasRunningJob, runJob } from "./jobs.ts";
 import { validateImageBuffer } from "./media.ts";
 import type { BeatPatch, HealthInfo, ProjectPatch, RemixRequestMode } from "../shared/types.ts";
@@ -154,32 +155,35 @@ app.post("/api/projects/sample", async (req, res) => {
 });
 
 app.post("/api/projects/from-url", async (req, res) => {
-  const url = String(req.body?.url ?? "").trim();
+  const shareText = String(req.body?.shareText ?? req.body?.url ?? "").trim();
   if (!truthy(req.body?.rightsAcknowledgement ?? req.body?.rights)) {
     throw new HttpError(400, "请先勾选确认：你拥有或已获授权使用该参考视频");
   }
-  if (!url) throw new HttpError(400, "请填写视频直链");
-  let downloaded: { filePath: string; finalUrl: string } | undefined;
+  if (!shareText) throw new HttpError(400, "请粘贴分享链接或整段分享文案");
+  let imported: Awaited<ReturnType<typeof importSharedLink>> | undefined;
   try {
-    downloaded = await downloadVideoToTemp(url);
-    let name = "video.mp4";
-    try {
-      name = decodeURIComponent(path.basename(new URL(downloaded.finalUrl).pathname)) || name;
-    } catch {
-      /* keep default */
-    }
-    if (!path.extname(name)) name += ".mp4";
-    const project = await createProjectFromFile(downloaded.filePath, {
+    imported = await importSharedLink(shareText, {
+      maxBytes: config.maxUploadMb * 1024 * 1024,
+      maxHeight: config.shareMaxHeight,
+    });
+    const originalName = imported.originalName || "shared-video.mp4";
+    const project = await createProjectFromFile(imported.filePath, {
       kind: "url",
-      originalName: name,
-      title: cleanText(req.body?.title, 100),
+      originalName,
+      title: cleanText(req.body?.title, 100) || cleanText(imported.title, 100),
       referenceText: cleanText(req.body?.referenceText, 20_000),
       rightsAcknowledged: true,
     });
+    if (imported.cleanupDir) {
+      await fs.rm(imported.cleanupDir, { recursive: true, force: true }).catch(() => undefined);
+    }
     fire(runAnalysis(project), "analysis");
     res.status(201).json({ projectId: project.id, project });
   } catch (err) {
-    await safeRm(downloaded?.filePath);
+    if (imported) {
+      await safeRm(imported.filePath);
+      if (imported.cleanupDir) await fs.rm(imported.cleanupDir, { recursive: true, force: true }).catch(() => undefined);
+    }
     throw err;
   }
 });

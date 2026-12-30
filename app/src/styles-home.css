@@ -673,6 +673,127 @@
   border: none;
 }
 
+/* Share-text import */
+
+.share-box {
+  margin-top: 12px;
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  background: rgba(255, 255, 255, 0.025);
+  padding: 10px 12px;
+  transition:
+    border-color 0.15s ease,
+    box-shadow 0.15s ease;
+}
+
+.share-box:focus-within {
+  border-color: rgba(255, 92, 53, 0.55);
+  box-shadow: 0 0 0 3px rgba(255, 92, 53, 0.1);
+}
+
+.share-box-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px;
+  font-size: 11px;
+  font-weight: 600;
+  color: #d8d4cc;
+  margin-bottom: 4px;
+}
+
+.share-box-head > span:first-child {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.share-box-head svg {
+  color: var(--accent);
+  flex: none;
+}
+
+.share-box-hint {
+  color: var(--faint);
+  font-weight: 400;
+  font-size: 10px;
+  white-space: nowrap;
+}
+
+.share-box textarea {
+  border: 0;
+  background: transparent;
+  padding: 4px 2px 8px;
+  min-height: 50px;
+  resize: vertical;
+  font-size: 12.5px;
+  line-height: 1.65;
+  box-shadow: none !important;
+  width: 100%;
+}
+
+.share-box textarea:focus {
+  background: transparent;
+}
+
+.share-box-foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+  padding-top: 8px;
+  border-top: 1px solid var(--line);
+}
+
+.share-detected {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 10.5px;
+  color: #b9e4a0;
+  min-width: 0;
+  word-break: break-all;
+  line-height: 1.5;
+}
+
+.share-detected svg {
+  color: var(--accent-2);
+  flex: none;
+}
+
+.share-detected.warn {
+  color: #e6c993;
+}
+
+.share-detected.muted {
+  color: var(--faint);
+}
+
+.share-box-foot .btn {
+  flex: none;
+  margin-left: auto;
+}
+
+.share-busy-note {
+  display: flex;
+  gap: 6px;
+  align-items: flex-start;
+  font-size: 10.5px;
+  color: #cfc7ff;
+  background: rgba(139, 124, 255, 0.08);
+  border: 1px solid rgba(139, 124, 255, 0.2);
+  border-radius: 9px;
+  padding: 7px 9px;
+  margin-top: 8px;
+  line-height: 1.6;
+}
+
+.share-busy-note svg {
+  flex: none;
+  margin-top: 2px;
+}
+
 .ingest-hint {
   font-size: 11px;
   color: var(--faint);

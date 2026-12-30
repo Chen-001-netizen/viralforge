@@ -45,7 +45,7 @@ const ffprobeBinary =
     : "ffprobe";
 
 export const config = {
-  version: "0.1.0",
+  version: "0.2.0",
   port: num("PORT", 8787),
   host: env("HOST", "127.0.0.1"),
   dataDir: path.resolve(cwd, env("REPLICA_DATA_DIR", "data")),
@@ -65,6 +65,13 @@ export const config = {
   localTtsRate: Math.max(-10, Math.min(10, Math.round(num("REPLICA_LOCAL_TTS_RATE", 1)))),
   localBgm: env("REPLICA_LOCAL_BGM", "on").toLowerCase() !== "off",
   localBgmVolume: Math.max(0, Math.min(1, num("REPLICA_BGM_VOLUME", 0.22))),
+  /** Optional pre-installed yt-dlp executable, for other-platform share links. */
+  ytdlpPath: env("REPLICA_YTDLP_PATH"),
+  ytdlpAutoDownload: env("REPLICA_YTDLP_AUTO_DOWNLOAD", "on").toLowerCase() !== "off",
+  /** Optional override for the official yt-dlp release download URL. */
+  ytdlpDownloadUrl: env("REPLICA_YTDLP_DOWNLOAD_URL"),
+  /** Preferred max resolution for generic share imports (Douyin gives 720p). */
+  shareMaxHeight: Math.max(240, Math.min(4096, Math.round(num("REPLICA_SHARE_MAX_HEIGHT", 1080)))),
   providers: {
     llm: {
       baseUrl: llmBase,

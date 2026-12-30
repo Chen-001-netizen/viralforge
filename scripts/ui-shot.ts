@@ -33,10 +33,13 @@ async function main(): Promise<void> {
   console.log("home title:", await page.title());
   console.log("home h1:", (await page.locator("h1").innerText()).replace(/\n/g, " / "));
 
-  // Open the most recent finished project from the recent list
-  const recent = page.locator(".recent-card").first();
-  if ((await recent.count()) > 0) {
-    await recent.click();
+  // Open the most recent project that already has a finished remix.
+  const list = (await (await fetch(`${BASE}/api/projects`)).json()) as { projects: Array<{ id: string; remixStatus: string; updatedAt: string }> };
+  const finished = list.projects
+    .filter((p) => p.remixStatus === "done")
+    .sort((a, b) => (a.updatedAt < b.updatedAt ? 1 : -1))[0];
+  if (finished) {
+    await page.goto(`${BASE}/#/p/${finished.id}`, { waitUntil: "domcontentloaded" });
     await page.waitForSelector(".workspace", { timeout: 15000 });
     await page.waitForTimeout(1200);
     await page.screenshot({ path: path.join(outDir, "02-studio-remix.png") });

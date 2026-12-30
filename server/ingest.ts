@@ -186,7 +186,7 @@ function isPrivateAddress(ip: string): boolean {
   return false;
 }
 
-async function assertSafeHttpUrl(raw: string): Promise<URL> {
+export async function assertSafeHttpUrl(raw: string): Promise<URL> {
   let url: URL;
   try {
     url = new URL(raw);
@@ -258,7 +258,7 @@ export async function downloadVideoToTemp(rawUrl: string): Promise<{ filePath: s
   const contentType = (res.headers.get("content-type") ?? "").toLowerCase();
   if (contentType.includes("text/html") || contentType.includes("application/json")) {
     await res.body?.cancel().catch(() => undefined);
-    throw new HttpError(400, "这个链接返回的是网页而不是视频文件。这里只支持视频直链；抖音、B站、小红书等平台链接请先下载为文件再上传。");
+    throw new HttpError(400, "这个链接返回的是网页，而不是视频文件。请使用分享链接自动解析，或直接上传视频文件。");
   }
   const lengthHeader = Number(res.headers.get("content-length") ?? 0);
   if (Number.isFinite(lengthHeader) && lengthHeader > maxBytes) {

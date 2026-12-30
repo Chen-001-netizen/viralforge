@@ -24,7 +24,7 @@
 
 | 字段 | 说明 |
 | --- | --- |
-| `kind` | `upload` / `url` / `sample` |
+| `kind` | `upload` / `url` / `sample`。通过分享链接或直链导入的工程记为 `url`；`name` / `originalName` 取作品标题或链接文件名 |
 | `name` / `originalName` | 展示用文件名 |
 | `videoPath` | 相对工程目录，例如 `source/video.mp4` |
 | `durationSec` / `width` / `height` / `fps` | ffprobe 读取（已考虑旋转元数据） |

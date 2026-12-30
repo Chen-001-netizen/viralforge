@@ -23,6 +23,7 @@ import {
 } from "lucide-react";
 import type { HealthInfo, ProjectSummary } from "../../../shared/types.ts";
 import { ROLE_META, aspectLabel, formatBytes, formatDuration } from "../../../shared/meta.ts";
+import { extractShareUrl, linkPreview } from "../../../shared/links.ts";
 import { api, errorMessage, mediaUrl } from "../api";
 import { Brand, BrandMark } from "./Brand";
 import { Spinner, cx } from "./ui";
@@ -66,12 +67,13 @@ export function Home({ health, projects, onOpenProject, onCreated, onShowProvide
   const [title, setTitle] = useState("");
   const [referenceText, setReferenceText] = useState("");
   const [rights, setRights] = useState(false);
-  const [url, setUrl] = useState("");
+  const [shareText, setShareText] = useState("");
   const [busy, setBusy] = useState<"file" | "url" | "sample" | null>(null);
   const [error, setError] = useState<string | null>(null);
   const inputRef = useRef<HTMLInputElement>(null);
   const maxMb = health?.limits.maxUploadMb ?? 200;
   const llmReady = Boolean(health?.providers.llm.enabled);
+  const detectedUrl = extractShareUrl(shareText);
 
   useEffect(() => {
     if (!file) {
@@ -114,17 +116,21 @@ export function Home({ health, projects, onOpenProject, onCreated, onShowProvide
     return false;
   };
 
-  const submitFile = async () => {
+  const submitShare = async () => {
     if (busy) return;
-    if (!file) {
-      setError("先选择一个参考视频，或点右侧「用示例视频试试」。");
+    if (!shareText.trim()) {
+      setError("请先粘贴分享链接或整段分享文案（例如抖音「复制链接」得到的文字）。");
+      return;
+    }
+    if (!detectedUrl) {
+      setError("没有在分享文案里找到链接。请复制完整的分享链接 / 分享文案（其中应包含 https:// 开头的链接）后再试。");
       return;
     }
     if (!requireRights()) return;
-    setBusy("file");
+    setBusy("url");
     setError(null);
     try {
-      const res = await api.createFromFile(file, { title, referenceText, rights });
+      const res = await api.createFromUrl({ shareText: shareText.trim(), title, referenceText, rights });
       onCreated(res.projectId);
     } catch (err) {
       setError(errorMessage(err));
@@ -132,22 +138,26 @@ export function Home({ health, projects, onOpenProject, onCreated, onShowProvide
     }
   };
 
-  const submitUrl = async () => {
+  const submitPrimary = async () => {
     if (busy) return;
-    if (!url.trim()) {
-      setError("请填写视频直链（https://...mp4）");
+    if (file) {
+      if (!requireRights()) return;
+      setBusy("file");
+      setError(null);
+      try {
+        const res = await api.createFromFile(file, { title, referenceText, rights });
+        onCreated(res.projectId);
+      } catch (err) {
+        setError(errorMessage(err));
+        setBusy(null);
+      }
       return;
     }
-    if (!requireRights()) return;
-    setBusy("url");
-    setError(null);
-    try {
-      const res = await api.createFromUrl({ url: url.trim(), title, referenceText, rights });
-      onCreated(res.projectId);
-    } catch (err) {
-      setError(errorMessage(err));
-      setBusy(null);
+    if (shareText.trim()) {
+      await submitShare();
+      return;
     }
+    setError("先选择一个参考视频、粘贴分享链接 / 分享文案，或点下方「用示例视频试试」。");
   };
 
   const useSample = async () => {
@@ -301,8 +311,8 @@ export function Home({ health, projects, onOpenProject, onCreated, onShowProvide
             <div className="ingest-main">
               <div className="ingest-head">
                 <div className="eyebrow eyebrow-soft">START HERE</div>
-                <h2>把参考视频丢进来</h2>
-                <p>一段视频、一条直链，或者先用我们的示例视频开刀。</p>
+                <h2>分享链接丢进来，直接解析</h2>
+                <p>粘贴抖音等平台的分享链接或整段分享文案，不用先保存视频；也可以拖入本地视频，或先用示例试试。</p>
               </div>
 
               <div
@@ -376,25 +386,52 @@ export function Home({ health, projects, onOpenProject, onCreated, onShowProvide
                 )}
               </div>
 
-              <div className="url-row">
-                <Link2 size={15} />
-                <input
-                  type="url"
-                  value={url}
-                  onChange={(e) => setUrl(e.target.value)}
+              <div className="share-box">
+                <div className="share-box-head">
+                  <span>
+                    <Link2 size={14} /> 直接分享解析
+                  </span>
+                  <span className="share-box-hint">不用先保存视频</span>
+                </div>
+                <textarea
+                  rows={2}
+                  value={shareText}
+                  onChange={(e) => setShareText(e.target.value)}
                   onKeyDown={(e) => {
-                    if (e.key === "Enter") void submitUrl();
+                    if (e.key === "Enter" && (e.ctrlKey || e.metaKey)) {
+                      e.preventDefault();
+                      void submitShare();
+                    }
                   }}
-                  placeholder="或粘贴视频直链（https://example.com/video.mp4）"
-                  aria-label="视频直链"
+                  placeholder="把抖音「分享 → 复制链接」得到的整段文字直接粘贴到这里，例如：1.53 U@L.WZ ... 标题 ... https://v.douyin.com/…"
+                  aria-label="分享链接或分享文案"
                   disabled={busy !== null}
                 />
-                <button type="button" className="btn btn-soft btn-sm" onClick={submitUrl} disabled={busy !== null}>
-                  {busy === "url" ? <Spinner size={14} /> : "导入直链"}
-                </button>
+                <div className="share-box-foot">
+                  {shareText.trim() ? (
+                    detectedUrl ? (
+                      <span className="share-detected">
+                        <Check size={11} strokeWidth={3} /> 已识别：{linkPreview(detectedUrl)}
+                      </span>
+                    ) : (
+                      <span className="share-detected warn">未识别到链接，请粘贴完整分享文案</span>
+                    )
+                  ) : (
+                    <span className="share-detected muted">抖音 / B站 / 小红书 / 快手 / 微博 / YouTube…</span>
+                  )}
+                  <button type="button" className="btn btn-soft btn-sm" onClick={() => void submitShare()} disabled={busy !== null}>
+                    {busy === "url" ? <Spinner size={14} /> : <Link2 size={14} />}
+                    {busy === "url" ? "解析中…" : "解析并导入"}
+                  </button>
+                </div>
+                {busy === "url" && (
+                  <div className="share-busy-note">
+                    <Spinner size={13} /> 正在解析分享链接并下载视频，请稍候；首次解析其他平台可能需要额外准备解析组件，请不要关闭页面。
+                  </div>
+                )}
               </div>
               <p className="ingest-hint">
-                只支持可直接访问的视频文件直链。抖音、B站、小红书等平台页面链接，请先用你信任的工具下载为文件再上传——我们不做平台抓取，也不绕过任何访问限制。
+                整段分享文案可以直接粘进来，会自动提取其中的链接。抖音公开视频直接解析；其他平台会尝试用 yt-dlp 解析（首次使用可能需要准备解析组件）。需要登录、付费或受保护的内容无法解析，请改用你有权使用的本地文件。
               </p>
             </div>
 
@@ -438,10 +475,18 @@ export function Home({ health, projects, onOpenProject, onCreated, onShowProvide
                   {error}
                 </div>
               )}
-              <button type="button" className="btn btn-primary btn-xl ingest-submit" onClick={submitFile} disabled={busy !== null}>
-                {busy === "file" ? <Spinner size={17} /> : <Scissors size={17} />}
-                {busy === "file" ? "上传并拆解中…" : "一键拆解"}
-                {busy !== "file" && <ArrowRight size={17} />}
+              <button type="button" className="btn btn-primary btn-xl ingest-submit" onClick={() => void submitPrimary()} disabled={busy !== null}>
+                {busy === "file" || busy === "url" ? <Spinner size={17} /> : file || detectedUrl ? <Scissors size={17} /> : <Link2 size={17} />}
+                {busy === "file"
+                  ? "上传并拆解中…"
+                  : busy === "url"
+                    ? "正在解析分享…"
+                    : file
+                      ? "一键拆解"
+                      : detectedUrl
+                        ? "解析分享并拆解"
+                        : "一键拆解"}
+                {busy === null && <ArrowRight size={17} />}
               </button>
               <div className="sample-row">
                 <span>没有素材？</span>
